@@ -1,0 +1,12 @@
+@import "flowbite/src/themes/default";
+@import "convert.css";
+@plugin "flowbite/plugin";
+@source "../../node_modules/flowbite";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+[x-cloak] {
+    display: none;
+}

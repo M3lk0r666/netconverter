@@ -1,0 +1,425 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://netconverter.local/schemas/network-device.schema.json",
+  "title": "NetworkDevice",
+  "description": "Modelo intermedio neutral que representa la intención funcional de una configuración de equipo de red, independientemente del fabricante origen.",
+  "type": "object",
+
+  "properties": {
+
+    "hostname": {
+      "type": "string",
+      "description": "Nombre del equipo (hostname / sysname)",
+      "example": "SW-ACCESO-01"
+    },
+
+    "detected_vendor": {
+      "type": "string",
+      "description": "Slug del fabricante detectado automáticamente",
+      "enum": ["cisco-ios", "cisco-nxos", "huawei-vrp", "extreme-exos", "aruba-oscx", "juniper-junos", ""],
+      "example": "cisco-ios"
+    },
+
+    "role": {
+      "type": "string",
+      "description": "Rol inferido del equipo dentro de la red",
+      "enum": ["access", "distribution", "core", "border", "stack"],
+      "example": "access"
+    },
+
+    "features_detected": {
+      "type": "array",
+      "description": "Feature slugs detectados por el parser. Coinciden con la tabla features de la BD.",
+      "items": { "type": "string" },
+      "example": ["vlan", "port-access", "port-trunk", "lacp", "stp-rstp", "snmp", "ntp", "ssh"]
+    },
+
+    "vlans": {
+      "type": "array",
+      "description": "VLANs definidas en el equipo",
+      "items": { "$ref": "#/$defs/VLAN" }
+    },
+
+    "interfaces": {
+      "type": "array",
+      "description": "Todas las interfaces del equipo: físicas, LAG, SVI, loopback",
+      "items": { "$ref": "#/$defs/NetworkInterface" }
+    },
+
+    "lag_groups": {
+      "type": "array",
+      "description": "Grupos de agregación de enlaces (LACP / Port-channel)",
+      "items": { "$ref": "#/$defs/LAGGroup" }
+    },
+
+    "stp": {
+      "oneOf": [
+        { "$ref": "#/$defs/STPConfig" },
+        { "type": "null" }
+      ],
+      "description": "Configuración global de Spanning Tree"
+    },
+
+    "routes": {
+      "type": "array",
+      "description": "Rutas estáticas, OSPF, BGP y default gateway",
+      "items": { "$ref": "#/$defs/Route" }
+    },
+
+    "acls": {
+      "type": "array",
+      "description": "Access Control Lists definidas en el equipo",
+      "items": { "$ref": "#/$defs/ACL" }
+    },
+
+    "vrfs": {
+      "type": "array",
+      "description": "Instancias VRF (Virtual Routing and Forwarding)",
+      "items": { "$ref": "#/$defs/VRFConfig" }
+    },
+
+    "class_maps": {
+      "type": "array",
+      "description": "Class-maps de QoS para clasificación de tráfico",
+      "items": { "$ref": "#/$defs/QoSClassMap" }
+    },
+
+    "qos_policies": {
+      "type": "array",
+      "description": "Policy-maps de QoS con acciones por clase de tráfico",
+      "items": { "$ref": "#/$defs/QoSPolicy" }
+    },
+
+    "services": {
+      "type": "array",
+      "description": "Servicios de gestión: SNMP, NTP, Syslog, RADIUS, TACACS+, SSH",
+      "items": { "$ref": "#/$defs/ServiceConfig" }
+    },
+
+    "management": {
+      "oneOf": [
+        { "$ref": "#/$defs/ManagementConfig" },
+        { "type": "null" }
+      ],
+      "description": "Configuración de gestión: hostname, dominio, DNS, banner, usuarios"
+    },
+
+    "ospf_router_id": {
+      "type": ["string", "null"],
+      "description": "Router-ID de OSPF",
+      "example": "1.1.1.1"
+    },
+
+    "ospf_process_id": {
+      "type": ["string", "null"],
+      "description": "PID del proceso OSPF",
+      "example": "1"
+    },
+
+    "bgp_asn": {
+      "type": ["integer", "null"],
+      "description": "ASN de BGP",
+      "example": 65000
+    }
+  },
+
+  "required": ["hostname", "detected_vendor", "role"],
+
+  "$defs": {
+
+    "VLAN": {
+      "type": "object",
+      "description": "VLAN definida en el equipo",
+      "properties": {
+        "id":          { "type": "integer", "minimum": 1, "maximum": 4094, "example": 100 },
+        "name":        { "type": ["string", "null"], "example": "USUARIOS" },
+        "active":      { "type": "boolean", "default": true },
+        "description": { "type": ["string", "null"] }
+      },
+      "required": ["id"]
+    },
+
+    "NetworkInterface": {
+      "type": "object",
+      "description": "Interfaz de red — física, SVI, LAG o loopback",
+      "properties": {
+        "name":                { "type": "string", "example": "GigabitEthernet1/0/1" },
+        "mode":                {
+          "type": "string",
+          "enum": ["access", "trunk", "routed", "svi", "lag", "lag-member", "loopback", "unknown"],
+          "description": "Modo funcional de la interfaz"
+        },
+        "description":         { "type": ["string", "null"] },
+        "shutdown":            { "type": "boolean", "default": false },
+        "access_vlan":         { "type": ["integer", "null"], "example": 100 },
+        "native_vlan":         { "type": ["integer", "null"], "example": 1 },
+        "trunk_allowed_vlans": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "description": "VLANs permitidas en trunk (vacío = todas)"
+        },
+        "ip_addresses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ip":     { "type": "string", "format": "ipv4" },
+              "prefix": { "type": "integer", "minimum": 0, "maximum": 32 }
+            },
+            "required": ["ip", "prefix"]
+          }
+        },
+        "lag_group_id":    { "type": ["integer", "null"], "description": "ID del Port-channel al que pertenece" },
+        "lag_mode":        { "type": ["string", "null"], "enum": ["active", "passive", "on", "desirable", "auto", null] },
+        "helper_addresses":{ "type": "array", "items": { "type": "string" }, "description": "IPs de DHCP relay" },
+        "hsrp_groups":     { "type": "array", "items": { "$ref": "#/$defs/HSRPGroup" } },
+        "stp_portfast":    { "type": "boolean", "default": false },
+        "stp_bpduguard":   { "type": "boolean", "default": false },
+        "stp_cost":        { "type": ["integer", "null"] },
+        "stp_priority":    { "type": ["integer", "null"] },
+        "dhcp_snooping":   { "type": "boolean", "default": false },
+        "mac_limit":       { "type": ["integer", "null"], "description": "Port-security max MACs" },
+        "vrf":             { "type": ["string", "null"], "description": "Nombre del VRF al que pertenece" },
+        "ingress_policy":  { "type": ["string", "null"], "description": "Policy-map aplicada inbound" },
+        "egress_policy":   { "type": ["string", "null"], "description": "Policy-map aplicada outbound" },
+        "ingress_acl":     { "type": ["string", "null"], "description": "ACL aplicada inbound" },
+        "egress_acl":      { "type": ["string", "null"], "description": "ACL aplicada outbound" }
+      },
+      "required": ["name", "mode"]
+    },
+
+    "HSRPGroup": {
+      "type": "object",
+      "description": "Grupo HSRP o VRRP en una interfaz (se mapean a VRRP en EXOS)",
+      "properties": {
+        "group_id":    { "type": "integer" },
+        "virtual_ip":  { "type": "string", "format": "ipv4" },
+        "protocol":    { "type": "string", "enum": ["hsrp", "vrrp"] },
+        "priority":    { "type": "integer", "default": 100 },
+        "preempt":     { "type": "boolean", "default": false },
+        "hello_timer": { "type": ["integer", "null"] },
+        "hold_timer":  { "type": ["integer", "null"] },
+        "track_object":{ "type": ["string", "null"] }
+      },
+      "required": ["group_id", "virtual_ip", "protocol"]
+    },
+
+    "LAGGroup": {
+      "type": "object",
+      "description": "Grupo de agregación de enlaces (LAG / LACP / Port-Channel)",
+      "properties": {
+        "id":             { "type": "integer", "description": "Número del Port-channel" },
+        "mode":           {
+          "type": "string",
+          "enum": ["lacp-active", "lacp-passive", "static"],
+          "description": "Modo de negociación"
+        },
+        "members":        { "type": "array", "items": { "type": "string" }, "description": "Interfaces físicas miembro" },
+        "description":    { "type": ["string", "null"] },
+        "hash_algorithm": { "type": "string", "default": "address-based-L2" },
+        "mlag":           { "type": "boolean", "default": false, "description": "¿Es parte de un MLAG/VSS?" }
+      },
+      "required": ["id", "mode"]
+    },
+
+    "STPConfig": {
+      "type": "object",
+      "description": "Configuración global de Spanning Tree",
+      "properties": {
+        "mode":              {
+          "type": "string",
+          "enum": ["pvst", "rapid-pvst", "mstp", "rstp"],
+          "description": "Variante de STP activa"
+        },
+        "mst_region":        { "type": ["string", "null"] },
+        "mst_revision":      { "type": ["integer", "null"] },
+        "instances":         {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id":       { "type": "integer" },
+              "vlans":    { "type": "array", "items": { "type": "integer" } },
+              "priority": { "type": ["integer", "null"] }
+            },
+            "required": ["id"]
+          },
+          "description": "Instancias MST (solo para MSTP)"
+        },
+        "vlan_priorities":   {
+          "type": "object",
+          "additionalProperties": { "type": "integer" },
+          "description": "VLAN ID → prioridad STP (para PVST/Rapid-PVST)"
+        },
+        "global_priority":   { "type": ["integer", "null"] },
+        "portfast_default":  { "type": "boolean", "default": false },
+        "bpduguard_default": { "type": "boolean", "default": false },
+        "loopguard_default": { "type": "boolean", "default": false }
+      },
+      "required": ["mode"]
+    },
+
+    "Route": {
+      "type": "object",
+      "description": "Ruta de red — estática, OSPF, BGP o default",
+      "properties": {
+        "type":           { "type": "string", "enum": ["static", "default", "ospf", "bgp", "rip", "connected"] },
+        "prefix":         { "type": "string", "example": "192.168.10.0" },
+        "mask":           { "type": "string", "example": "255.255.255.0" },
+        "next_hop":       { "type": ["string", "null"] },
+        "exit_interface": { "type": ["string", "null"] },
+        "metric":         { "type": ["integer", "null"] },
+        "admin_distance": { "type": ["integer", "null"] },
+        "vrf":            { "type": ["string", "null"] },
+        "tag":            { "type": ["string", "null"] }
+      },
+      "required": ["type", "prefix", "mask"]
+    },
+
+    "ACL": {
+      "type": "object",
+      "description": "Access Control List — filtro de tráfico",
+      "properties": {
+        "name":    { "type": "string", "example": "ACL-INTERNET-IN" },
+        "type":    { "type": "string", "enum": ["standard", "extended", "named"] },
+        "remark":  { "type": ["string", "null"] },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/ACLEntry" } }
+      },
+      "required": ["name", "type"]
+    },
+
+    "ACLEntry": {
+      "type": "object",
+      "description": "Entrada individual de una ACL",
+      "properties": {
+        "sequence":             { "type": "integer", "minimum": 1 },
+        "action":               { "type": "string", "enum": ["permit", "deny", "remark"] },
+        "protocol":             { "type": "string", "example": "tcp" },
+        "source":               { "type": "string", "example": "10.0.0.0" },
+        "source_wildcard":      { "type": ["string", "null"], "example": "0.0.0.255" },
+        "source_port":          { "type": ["string", "null"], "example": "eq 1024" },
+        "destination":          { "type": "string", "example": "any" },
+        "destination_wildcard": { "type": ["string", "null"] },
+        "destination_port":     { "type": ["string", "null"], "example": "eq 443" },
+        "icmp_type":            { "type": ["string", "null"] },
+        "remark":               { "type": ["string", "null"] },
+        "log":                  { "type": "boolean", "default": false },
+        "established":          { "type": "boolean", "default": false }
+      },
+      "required": ["sequence", "action"]
+    },
+
+    "VRFConfig": {
+      "type": "object",
+      "description": "Instancia VRF — tabla de rutas independiente",
+      "properties": {
+        "name":                { "type": "string", "example": "MGMT" },
+        "rd":                  { "type": ["string", "null"], "example": "65000:100" },
+        "description":         { "type": ["string", "null"] },
+        "ipv4":                { "type": "boolean", "default": true },
+        "ipv6":                { "type": "boolean", "default": false },
+        "route_target_import": { "type": "array", "items": { "type": "string" } },
+        "route_target_export": { "type": "array", "items": { "type": "string" } },
+        "interfaces":          { "type": "array", "items": { "type": "string" }, "description": "Interfaces asignadas" }
+      },
+      "required": ["name"]
+    },
+
+    "QoSClassMap": {
+      "type": "object",
+      "description": "Class-map de QoS — criterios de clasificación de tráfico",
+      "properties": {
+        "name":             { "type": "string", "example": "CM-VOICE" },
+        "match_type":       { "type": "string", "enum": ["match-any", "match-all"], "default": "match-any" },
+        "match_statements": {
+          "type": "array",
+          "items": { "type": "string" },
+          "example": ["dscp ef", "cos 5"]
+        }
+      },
+      "required": ["name"]
+    },
+
+    "QoSPolicy": {
+      "type": "object",
+      "description": "Policy-map de QoS — define el tratamiento por clase de tráfico",
+      "properties": {
+        "name":        { "type": "string", "example": "PM-WAN-OUT" },
+        "description": { "type": ["string", "null"] },
+        "classes":     {
+          "type": "array",
+          "items": { "$ref": "#/$defs/QoSPolicyClass" }
+        }
+      },
+      "required": ["name"]
+    },
+
+    "QoSPolicyClass": {
+      "type": "object",
+      "description": "Bloque class dentro de una policy-map",
+      "properties": {
+        "class_map_name":       { "type": "string", "example": "CM-VOICE" },
+        "bandwidth_kbps":       { "type": ["integer", "null"] },
+        "bandwidth_percent":    { "type": ["integer", "null"], "minimum": 1, "maximum": 100 },
+        "priority_kbps":        { "type": ["integer", "null"] },
+        "priority_percent":     { "type": ["integer", "null"], "minimum": 1, "maximum": 100 },
+        "police_rate_bps":      { "type": ["integer", "null"] },
+        "police_burst_bytes":   { "type": ["integer", "null"] },
+        "police_exceed_action": { "type": ["string", "null"], "example": "drop" },
+        "set_dscp":             { "type": ["string", "null"], "example": "ef" },
+        "set_cos":              { "type": ["string", "null"], "example": "5" },
+        "set_precedence":       { "type": ["string", "null"] },
+        "queue_limit":          { "type": ["string", "null"] },
+        "fair_queue":           { "type": "boolean", "default": false },
+        "shape_average":        { "type": "boolean", "default": false }
+      },
+      "required": ["class_map_name"]
+    },
+
+    "ServiceConfig": {
+      "type": "object",
+      "description": "Servicio de gestión/infraestructura",
+      "properties": {
+        "type":   {
+          "type": "string",
+          "enum": ["snmp", "ntp", "syslog", "radius", "tacacs", "ssh", "dns", "aaa"]
+        },
+        "config": {
+          "type": "object",
+          "description": "Configuración específica del servicio (varía según type)",
+          "additionalProperties": true
+        }
+      },
+      "required": ["type", "config"]
+    },
+
+    "ManagementConfig": {
+      "type": "object",
+      "description": "Configuración de gestión del equipo",
+      "properties": {
+        "hostname":         { "type": "string" },
+        "domain_name":      { "type": ["string", "null"] },
+        "dns_servers":      { "type": "array", "items": { "type": "string" } },
+        "banner":           { "type": ["string", "null"] },
+        "enable_password":  { "type": ["string", "null"], "description": "Siempre null por seguridad" },
+        "password_encrypt": { "type": "boolean" },
+        "local_users":      {
+          "type": "object",
+          "additionalProperties": { "type": "integer" },
+          "description": "username → privilege level"
+        },
+        "vty_config": {
+          "type": "object",
+          "description": "Configuración de líneas VTY (Telnet/SSH)",
+          "properties": {
+            "from":              { "type": "integer" },
+            "to":                { "type": "integer" },
+            "transport":         { "type": "string", "example": "ssh" },
+            "exec_timeout_min":  { "type": "integer" },
+            "login":             { "type": "string", "enum": ["local", "line", "tacacs", "radius"] }
+          }
+        }
+      }
+    }
+  }
+}

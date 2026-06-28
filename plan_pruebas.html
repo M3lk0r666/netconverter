@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan de Pruebas — NetConverter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; color: #1a1a2e; background: #f0f2f8; line-height: 1.6; }
+
+  .cover { background: linear-gradient(135deg, #0d47a1 0%, #1565c0 50%, #0277bd 100%); color: white; padding: 48px 60px 40px; }
+  .cover h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+  .cover .sub { font-size: 15px; opacity: 0.82; margin-bottom: 24px; }
+  .cover .pills { display: flex; gap: 12px; flex-wrap: wrap; }
+  .pill { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 4px 14px; font-size: 12px; font-weight: 600; }
+
+  .body { max-width: 960px; margin: 0 auto; padding: 36px 40px 60px; }
+
+  /* Fases */
+  .phase { background: white; border-radius: 10px; margin-bottom: 28px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .phase-header { display: flex; align-items: center; gap: 16px; padding: 18px 24px; border-bottom: 1px solid #e8eaf6; cursor: pointer; user-select: none; }
+  .phase-header:hover { background: #f5f7ff; }
+  .phase-num { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; flex-shrink: 0; }
+  .phase-title { flex: 1; }
+  .phase-title h2 { font-size: 16px; font-weight: 700; color: #0d47a1; }
+  .phase-title .desc { font-size: 12px; color: #666; margin-top: 2px; }
+  .phase-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 10px; white-space: nowrap; }
+  .phase-content { padding: 20px 24px; }
+
+  /* Colores por tipo de fase */
+  .ph-env    .phase-num { background: #e8eaf6; color: #3949ab; }
+  .ph-db     .phase-num { background: #e3f2fd; color: #1565c0; }
+  .ph-auth   .phase-num { background: #f3e5f5; color: #7b1fa2; }
+  .ph-parse  .phase-num { background: #e8f5e9; color: #2e7d32; }
+  .ph-conv   .phase-num { background: #fff3e0; color: #e65100; }
+  .ph-audit  .phase-num { background: #fce4ec; color: #c62828; }
+  .ph-rag    .phase-num { background: #e0f7fa; color: #00695c; }
+  .ph-sec    .phase-num { background: #fff8e1; color: #f57f17; }
+  .ph-cli    .phase-num { background: #f1f8e9; color: #33691e; }
+
+  .ph-env    .phase-badge { background: #e8eaf6; color: #3949ab; }
+  .ph-db     .phase-badge { background: #e3f2fd; color: #1565c0; }
+  .ph-auth   .phase-badge { background: #f3e5f5; color: #7b1fa2; }
+  .ph-parse  .phase-badge { background: #e8f5e9; color: #2e7d32; }
+  .ph-conv   .phase-badge { background: #fff3e0; color: #e65100; }
+  .ph-audit  .phase-badge { background: #fce4ec; color: #c62828; }
+  .ph-rag    .phase-badge { background: #e0f7fa; color: #00695c; }
+  .ph-sec    .phase-badge { background: #fff8e1; color: #f57f17; }
+  .ph-cli    .phase-badge { background: #f1f8e9; color: #33691e; }
+
+  /* Steps */
+  .steps { list-style: none; counter-reset: step-counter; }
+  .step { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #f0f2f8; align-items: flex-start; }
+  .step:last-child { border-bottom: none; }
+  .step-check { width: 22px; height: 22px; border: 2px solid #cbd5e1; border-radius: 4px; flex-shrink: 0; margin-top: 1px; cursor: pointer; transition: all 0.15s; background: white; }
+  .step-check:hover { border-color: #3b82f6; }
+  .step-check.done { background: #22c55e; border-color: #22c55e; }
+  .step-check.done::after { content: '✓'; display: flex; align-items: center; justify-content: center; color: white; font-size: 13px; font-weight: 700; height: 100%; }
+  .step-body { flex: 1; }
+  .step-action { font-weight: 600; color: #1e293b; font-size: 13.5px; }
+  .step-detail { font-size: 12.5px; color: #64748b; margin-top: 3px; }
+
+  /* Bloques de código */
+  pre { background: #0f172a; color: #e2e8f0; padding: 14px 18px; border-radius: 8px; font-size: 12px; overflow-x: auto; margin: 10px 0; line-height: 1.6; font-family: 'Cascadia Code', Consolas, monospace; }
+  pre .comment { color: #64748b; }
+  pre .cmd { color: #67e8f9; }
+  pre .str { color: #86efac; }
+  code { background: #e2e8f0; color: #0f172a; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-family: 'Cascadia Code', Consolas, monospace; }
+
+  /* Config de ejemplo */
+  .config-block { background: #0f172a; color: #e2e8f0; padding: 16px 20px; border-radius: 8px; font-size: 11.5px; overflow-x: auto; margin: 10px 0; line-height: 1.65; font-family: 'Cascadia Code', Consolas, monospace; max-height: 400px; overflow-y: auto; }
+  .config-block .kw  { color: #93c5fd; } /* keywords */
+  .config-block .val { color: #86efac; } /* values */
+  .config-block .cmt { color: #475569; } /* comments */
+  .config-block .nm  { color: #fde68a; } /* names */
+
+  /* Resultado esperado */
+  .expected { background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 12px 16px; margin: 10px 0; font-size: 12.5px; }
+  .expected strong { color: #15803d; display: block; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .warning { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 12px 16px; margin: 10px 0; font-size: 12.5px; color: #92400e; }
+  .warning strong { display: block; margin-bottom: 3px; }
+
+  .danger { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 12px 16px; margin: 10px 0; font-size: 12.5px; color: #991b1b; }
+
+  /* Progreso global */
+  .progress-bar-wrap { background: #e2e8f0; border-radius: 8px; height: 10px; margin: 20px 0 8px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 8px; transition: width 0.3s; width: 0%; }
+  .progress-label { text-align: right; font-size: 12px; color: #64748b; font-weight: 600; }
+
+  /* TOC */
+  .toc { background: white; border-radius: 10px; padding: 20px 24px; margin-bottom: 28px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .toc h3 { font-size: 14px; color: #0d47a1; margin-bottom: 12px; font-weight: 700; }
+  .toc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .toc-item { font-size: 12px; padding: 6px 10px; border-radius: 6px; cursor: pointer; transition: background 0.15s; }
+  .toc-item:hover { background: #e8eaf6; }
+  .toc-item .toc-num { font-weight: 700; color: #0d47a1; margin-right: 4px; }
+
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin: 28px 0 12px; }
+
+  .footer { background: #0d47a1; color: rgba(255,255,255,0.8); text-align: center; padding: 20px; font-size: 12px; margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Plan de Pruebas End-to-End — NetConverter</h1>
+  <div class="sub">Verificación completa del flujo: entorno → autenticación → parseo → conversión → auditoría → RAG → seguridad</div>
+  <div class="pills">
+    <span class="pill">9 fases</span>
+    <span class="pill">42 pasos</span>
+    <span class="pill">Cisco IOS → Extreme EXOS</span>
+    <span class="pill">Switch de Acceso</span>
+  </div>
+</div>
+
+<div class="body">
+
+  <!-- Progreso -->
+  <div style="background:white;border-radius:10px;padding:18px 24px;margin-bottom:28px;box-shadow:0 1px 4px rgba(0,0,0,0.08)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong style="font-size:14px;color:#0d47a1">Progreso total</strong>
+      <span class="progress-label" id="prog-label">0 / 42 pasos</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog-bar"></div></div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>Fases de prueba</h3>
+    <div class="toc-grid">
+      <div class="toc-item" onclick="document.getElementById('f1').scrollIntoView({behavior:'smooth'})"><span class="toc-num">1.</span>Entorno y dependencias</div>
+      <div class="toc-item" onclick="document.getElementById('f2').scrollIntoView({behavior:'smooth'})"><span class="toc-num">2.</span>Base de datos</div>
+      <div class="toc-item" onclick="document.getElementById('f3').scrollIntoView({behavior:'smooth'})"><span class="toc-num">3.</span>Autenticación</div>
+      <div class="toc-item" onclick="document.getElementById('f4').scrollIntoView({behavior:'smooth'})"><span class="toc-num">4.</span>Parseo Cisco IOS</div>
+      <div class="toc-item" onclick="document.getElementById('f5').scrollIntoView({behavior:'smooth'})"><span class="toc-num">5.</span>Conversión completa</div>
+      <div class="toc-item" onclick="document.getElementById('f6').scrollIntoView({behavior:'smooth'})"><span class="toc-num">6.</span>Auditoría y validación</div>
+      <div class="toc-item" onclick="document.getElementById('f7').scrollIntoView({behavior:'smooth'})"><span class="toc-num">7.</span>Flujo RAG</div>
+      <div class="toc-item" onclick="document.getElementById('f8').scrollIntoView({behavior:'smooth'})"><span class="toc-num">8.</span>Seguridad</div>
+      <div class="toc-item" onclick="document.getElementById('f9').scrollIntoView({behavior:'smooth'})"><span class="toc-num">9.</span>CLI y Artisan</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <p class="section-label">Preparación</p>
+
+  <!-- FASE 1 — ENTORNO -->
+  <div class="phase ph-env" id="f1">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">1</div>
+      <div class="phase-title">
+        <h2>Entorno y dependencias</h2>
+        <div class="desc">Verificar que el stack completo está operativo antes de probar</div>
+      </div>
+      <span class="phase-badge">5 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar que XAMPP está corriendo (Apache + MariaDB)</div>
+            <div class="step-detail">Abrir el Panel de Control de XAMPP y confirmar que Apache y MySQL muestran estado verde.</div>
+            <div class="expected"><strong>Esperado</strong>Ambos servicios en verde. Puerto 80 disponible en <code>http://localhost</code></div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Confirmar que el archivo <code>.env</code> tiene <code>APP_KEY</code> configurada</div>
+            <div class="step-detail">La clave APP_KEY es necesaria para el cast <code>encrypted</code> de las configuraciones.</div>
+            <pre><span class="cmd">grep APP_KEY C:\xampp\htdocs\laravel\netconverter\.env</span>
+<span class="comment"># Debe mostrar: APP_KEY=base64:...</span>
+<span class="comment"># Si está vacía, ejecutar:</span>
+<span class="cmd">php artisan key:generate</span></pre>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar conectividad con la API de Anthropic (modo online)</div>
+            <div class="step-detail">Confirmar que <code>ANTHROPIC_API_KEY</code> está en el <code>.env</code> y que hay acceso a Internet.</div>
+            <pre><span class="cmd">grep ANTHROPIC C:\xampp\htdocs\laravel\netconverter\.env</span>
+<span class="comment"># Debe mostrar: ANTHROPIC_API_KEY=sk-ant-...</span></pre>
+            <div class="expected"><strong>Esperado</strong>Clave presente. Modo online activo.</div>
+            <div class="warning"><strong>Sin API key:</strong> el sistema usará Ollama local automáticamente. Verificar que Ollama esté corriendo en <code>http://localhost:11434</code>.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar que la aplicación responde en el navegador</div>
+            <div class="step-detail">Abrir <code>http://localhost/laravel/netconverter/public</code> o la URL configurada en APP_URL.</div>
+            <div class="expected"><strong>Esperado</strong>Redirige al login de Laravel. Sin errores 500.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Revisar el log de Laravel antes de empezar (línea base)</div>
+            <div class="step-detail">Registrar el tamaño actual del log para detectar nuevos errores durante las pruebas.</div>
+            <pre><span class="cmd">Get-Item C:\xampp\htdocs\laravel\netconverter\storage\logs\laravel.log | Select-Object Length</span></pre>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+  <!-- FASE 2 — BASE DE DATOS -->
+  <div class="phase ph-db" id="f2">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">2</div>
+      <div class="phase-title">
+        <h2>Base de datos y migraciones</h2>
+        <div class="desc">Estado de la BD antes de ejecutar el flujo principal</div>
+      </div>
+      <span class="phase-badge">4 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Ejecutar migraciones pendientes</div>
+            <pre><span class="cmd">cd C:\xampp\htdocs\laravel\netconverter</span>
+<span class="cmd">php artisan migrate --force</span></pre>
+            <div class="expected"><strong>Esperado</strong>Todas las migraciones con status "Ran". Sin errores de columna duplicada.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Ejecutar los seeders del diccionario de conversión</div>
+            <div class="step-detail">Los seeders cargan las reglas Cisco→EXOS, equivalencias y restricciones que usa el DictionaryService.</div>
+            <pre><span class="cmd">php artisan db:seed --class=VendorOsVersionSeeder</span>
+<span class="cmd">php artisan db:seed --class=ConversionRuleSeeder</span>
+<span class="cmd">php artisan db:seed --class=ConversionRestrictionSeeder</span></pre>
+            <div class="expected"><strong>Esperado</strong>Seeder completado. Tablas <code>conversion_rules</code> y <code>conversion_restrictions</code> con datos.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Re-cifrar configuraciones existentes (si hay datos previos)</div>
+            <div class="step-detail">Solo necesario si la tabla <code>conversions</code> tiene registros en texto plano de antes del Fix #3.</div>
+            <pre><span class="comment"># Primero verificar cuántos registros hay</span>
+<span class="cmd">php artisan netconverter:encrypt-configs --dry-run</span>
+<span class="comment"># Si hay registros a cifrar, aplicar:</span>
+<span class="cmd">php artisan netconverter:encrypt-configs</span></pre>
+            <div class="expected"><strong>Esperado</strong>Si la tabla estaba vacía: "No hay registros que procesar". Si había datos: todos marcados como "Cifrados".</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar tablas críticas en phpMyAdmin o MySQL CLI</div>
+            <pre><span class="cmd">php artisan tinker</span>
+<span class="str">>>> DB::table('conversions')->count();</span>
+<span class="str">>>> DB::table('conversion_rules')->count();</span>
+<span class="str">>>> DB::table('rag_documents')->count();</span>
+<span class="str">>>> exit</span></pre>
+            <div class="expected"><strong>Esperado</strong><code>conversion_rules</code> con registros (seeders ejecutados). <code>rag_documents</code> puede ser 0 si es instalación nueva.</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+  <!-- FASE 3 — AUTH -->
+  <div class="phase ph-auth" id="f3">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">3</div>
+      <div class="phase-title">
+        <h2>Autenticación</h2>
+        <div class="desc">Acceso a la plataforma con usuario válido</div>
+      </div>
+      <span class="phase-badge">3 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Crear usuario de prueba (si no existe)</div>
+            <pre><span class="cmd">php artisan tinker</span>
+<span class="str">>>> \App\Models\User::factory()->create([
+...     'name'     => 'Ingeniero Test',
+...     'email'    => 'test@netconverter.local',
+...     'password' => bcrypt('netconverter2026'),
+... ]);</span>
+<span class="str">>>> exit</span></pre>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Iniciar sesión en la aplicación web</div>
+            <div class="step-detail">Navegar a la URL de la app, hacer clic en "Login" e ingresar las credenciales creadas.</div>
+            <div class="expected"><strong>Esperado</strong>Redirige al dashboard. Sin errores 401/403. La barra lateral muestra el nombre del usuario.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar que las rutas admin están protegidas</div>
+            <div class="step-detail">Abrir una ventana de incógnito y navegar a <code>/admin/convert</code> sin estar logueado.</div>
+            <div class="expected"><strong>Esperado</strong>Redirige a <code>/login</code>. No se accede al convertidor sin autenticación.</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <p class="section-label">Flujo principal</p>
+
+  <!-- FASE 4 — PARSEO -->
+  <div class="phase ph-parse" id="f4">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">4</div>
+      <div class="phase-title">
+        <h2>Parseo de configuración Cisco IOS</h2>
+        <div class="desc">Verificar que el parser detecta el vendor, extrae el modelo y genera las features correctas</div>
+      </div>
+      <span class="phase-badge">5 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+
+      <div class="warning">
+        <strong>Configuración de ejemplo a usar en todas las pruebas:</strong>
+        Esta config representa un switch Cisco Catalyst 2960X de acceso con 3 VLANs, LACP, STP MSTP, OSPF en la SVI de gestión y servicios básicos.
+      </div>
+
+      <div class="config-block">
+<span class="cmt">! ================================================================</span>
+<span class="cmt">! Switch de Acceso — Cisco Catalyst 2960X</span>
+<span class="cmt">! Prueba End-to-End NetConverter</span>
+<span class="cmt">! ================================================================</span>
+<span class="kw">hostname</span> <span class="nm">SW-ACCESO-01</span>
+<span class="kw">!
+version</span> <span class="val">15.2</span>
+<span class="kw">!
+spanning-tree mode</span> <span class="val">mst</span>
+<span class="kw">spanning-tree mst configuration</span>
+ <span class="kw">name</span> <span class="nm">REGION-PLANTA</span>
+ <span class="kw">revision</span> <span class="val">1</span>
+ <span class="kw">instance</span> <span class="val">1</span> <span class="kw">vlan</span> <span class="val">100,200</span>
+ <span class="kw">instance</span> <span class="val">2</span> <span class="kw">vlan</span> <span class="val">300</span>
+<span class="kw">!
+vlan</span> <span class="val">100</span>
+ <span class="kw">name</span> <span class="nm">USUARIOS</span>
+<span class="kw">vlan</span> <span class="val">200</span>
+ <span class="kw">name</span> <span class="nm">SERVIDORES</span>
+<span class="kw">vlan</span> <span class="val">300</span>
+ <span class="kw">name</span> <span class="nm">GESTION</span>
+<span class="kw">!
+interface Port-channel1</span>
+ <span class="kw">description</span> <span class="nm">UPLINK-DISTRIBUCIÓN</span>
+ <span class="kw">switchport mode trunk</span>
+ <span class="kw">switchport trunk allowed vlan</span> <span class="val">100,200,300</span>
+<span class="kw">!
+interface GigabitEthernet0/1</span>
+ <span class="kw">description</span> <span class="nm">PC-USUARIO-01</span>
+ <span class="kw">switchport mode access</span>
+ <span class="kw">switchport access vlan</span> <span class="val">100</span>
+ <span class="kw">spanning-tree portfast</span>
+<span class="kw">!
+interface GigabitEthernet0/2</span>
+ <span class="kw">description</span> <span class="nm">PC-USUARIO-02</span>
+ <span class="kw">switchport mode access</span>
+ <span class="kw">switchport access vlan</span> <span class="val">100</span>
+ <span class="kw">spanning-tree portfast</span>
+<span class="kw">!
+interface GigabitEthernet0/3</span>
+ <span class="kw">description</span> <span class="nm">SERVIDOR-APP</span>
+ <span class="kw">switchport mode access</span>
+ <span class="kw">switchport access vlan</span> <span class="val">200</span>
+<span class="kw">!
+interface GigabitEthernet0/23</span>
+ <span class="kw">description</span> <span class="nm">LACP-UPLINK-1</span>
+ <span class="kw">channel-group</span> <span class="val">1</span> <span class="kw">mode active</span>
+<span class="kw">!
+interface GigabitEthernet0/24</span>
+ <span class="kw">description</span> <span class="nm">LACP-UPLINK-2</span>
+ <span class="kw">channel-group</span> <span class="val">1</span> <span class="kw">mode active</span>
+<span class="kw">!
+interface Vlan300</span>
+ <span class="kw">description</span> <span class="nm">GESTION</span>
+ <span class="kw">ip address</span> <span class="val">10.0.3.10 255.255.255.0</span>
+ <span class="kw">no shutdown</span>
+<span class="kw">!
+ip default-gateway</span> <span class="val">10.0.3.1</span>
+<span class="kw">!
+snmp-server community</span> <span class="nm">public</span> <span class="kw">RO</span>
+<span class="kw">snmp-server location</span> <span class="nm">Planta-Principal</span>
+<span class="kw">!
+logging host</span> <span class="val">10.0.0.5</span>
+<span class="kw">!
+ntp server</span> <span class="val">10.0.0.1</span>
+<span class="kw">!
+line vty</span> <span class="val">0 4</span>
+ <span class="kw">login local</span>
+ <span class="kw">transport input ssh</span>
+<span class="kw">!
+end</span>
+      </div>
+
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar detección automática del vendor vía Artisan Tinker</div>
+            <pre><span class="cmd">php artisan tinker</span>
+<span class="str">>>> $config = file_get_contents('C:/temp/sw-acceso-01.cfg'); // o pegar la config
+>>> $device = \App\Parsers\ParserFactory::parse($config);
+>>> $device->detectedVendor;       // debe ser 'cisco-ios'
+>>> $device->hostname;             // debe ser 'SW-ACCESO-01'
+>>> $device->role;                 // debe inferir 'access'
+>>> count($device->vlans);        // debe ser 3
+>>> count($device->interfaces);   // debe ser 7 (Po1, Gi0/1-3, Gi0/23-24, Vlan300)
+>>> $device->detectedFeatures();  // debe incluir vlan, port-access, port-trunk, lacp, stp, svi, snmp, ntp, syslog</span></pre>
+            <div class="expected"><strong>Esperado</strong>vendor=cisco-ios · hostname=SW-ACCESO-01 · role=access · 3 VLANs · features: vlan, port-access, port-trunk, lacp, stp, svi, snmp, ntp, syslog</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar detección de LACP en el modelo</div>
+            <pre><span class="str">>>> $device->lagGroups; // debe tener 1 grupo LAG con Gi0/23 y Gi0/24
+>>> $device->lagGroups[0]->mode;  // debe ser 'lacp'
+>>> $device->lagGroups[0]->members;   // ['GigabitEthernet0/23','GigabitEthernet0/24']</span></pre>
+            <div class="expected"><strong>Esperado</strong>1 grupo LAG, protocolo LACP, 2 miembros.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar que la SVI de gestión tiene IP</div>
+            <pre><span class="str">>>> $svi = collect($device->interfaces)->first(fn($i) => $i->name === 'Vlan300');
+>>> $svi->ipAddressese;   // '10.0.3.10/24'
+>>> $svi->description;  // 'GESTION'
+>>> $svi->mode;        // 'svi'
+>>> $svi->toArray(); // 'muestra todos los campos con sus valores reales'</span></pre>
+            <div class="expected"><strong>Esperado</strong>IP y máscara correctas en la SVI.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar servicios detectados</div>
+            <pre><span class="str">>>> $device->services; // array de ServiceConfig
+>>> collect($device->services)->pluck('type'); // snmp, syslog, ntp, ssh</span></pre>
+            <div class="expected"><strong>Esperado</strong>4 servicios: snmp (community=public), syslog (10.0.0.5), ntp (10.0.0.1), ssh.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar STP MSTP</div>
+            <pre><span class="str">>>> $device->stp->mode;      // 'mstp'
+>>> $device->stp->mstpRegion;   // 'REGION-PLANTA'
+>>> $device->stp->mstRevision;  // 1
+>>> count($device->stp->instances); // 2</span></pre>
+            <div class="expected"><strong>Esperado</strong>modo mstp · región REGION-PLANTA · 2 instancias MST.</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+  <!-- FASE 5 — CONVERSIÓN -->
+  <div class="phase ph-conv" id="f5">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">5</div>
+      <div class="phase-title">
+        <h2>Conversión completa Cisco IOS → EXOS</h2>
+        <div class="desc">Flujo web completo: formulario → 8 fases → resultado en pantalla → guardado en BD</div>
+      </div>
+      <span class="phase-badge">8 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Navegar al convertidor y pegar la configuración de ejemplo</div>
+            <div class="step-detail">Ir a <code>/admin</code> → sección "Convertidor". Pegar la configuración del bloque de ejemplo de la Fase 4. Seleccionar fabricante <strong>Cisco IOS / IOS-XE</strong> y rol <strong>Acceso</strong>.</div>
+            <div class="expected"><strong>Esperado</strong>El select de fabricante muestra "Cisco IOS / IOS-XE" (valor <code>cisco-ios</code>). El wizard de contexto está disponible.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Usar el botón "Depurar primero" antes de convertir</div>
+            <div class="step-detail">Hacer clic en el botón de depuración para limpiar la config antes de enviarla al parser. Verificar que se eliminan líneas en blanco excesivas y comentarios innecesarios.</div>
+            <div class="expected"><strong>Esperado</strong>La config en el textarea se actualiza. El panel de resumen muestra líneas eliminadas/modificadas.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar estado del proveedor IA antes de convertir</div>
+            <div class="step-detail">Buscar el indicador de proveedor en la UI (chip "Claude" u "Ollama"). Debe ser coherente con la disponibilidad de internet.</div>
+            <div class="expected"><strong>Esperado</strong>Con internet: indicador "Claude Sonnet" (online). Sin internet: "Ollama" (offline). El switch automático es transparente.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Ejecutar la conversión y esperar el resultado</div>
+            <div class="step-detail">Hacer clic en "Convertir". El proceso tarda entre 15-120 segundos dependiendo del proveedor.</div>
+            <div class="expected"><strong>Esperado en la respuesta JSON:</strong>
+              <ul style="margin:8px 0 0 16px;font-size:12px">
+                <li><code>success: true</code></li>
+                <li><code>result</code>: configuración EXOS completa (mínimo 50 líneas)</li>
+                <li><code>notes</code>: comentarios del LLM sobre la conversión</li>
+                <li><code>provider</code>: anthropic o ollama</li>
+                <li><code>history_id</code>: ID numérico en la BD</li>
+              </ul>
+            </div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar que la configuración EXOS generada contiene las secciones clave</div>
+            <div class="step-detail">Revisar visualmente el resultado en pantalla buscando estos bloques:</div>
+            <pre><span class="comment"># VLANs</span>
+create vlan "USUARIOS" tag 100
+create vlan "SERVIDORES" tag 200
+create vlan "GESTION" tag 300
+
+<span class="comment"># LACP / Sharing</span>
+enable sharing 23 grouping 23,24 algorithm address-based L3 lacp
+
+<span class="comment"># Puerto de acceso</span>
+configure vlan "USUARIOS" add ports 1 untagged
+configure vlan "USUARIOS" add ports 2 untagged
+
+<span class="comment"># SVI con IP</span>
+configure vlan "GESTION" ipaddress 10.0.3.10/24
+
+<span class="comment"># STP</span>
+configure mstp region REGION-PLANTA
+enable mstp
+
+<span class="comment"># Servicios</span>
+configure snmp add community public readonly
+configure syslog add 10.0.0.5
+configure sntp-client add 10.0.0.1
+enable ssh2</pre>
+            <div class="expected"><strong>Esperado</strong>Todas las secciones presentes. Las IPs y VLANs IDs coinciden exactamente con el origen.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar que el historial guardó la conversión con cifrado</div>
+            <pre><span class="cmd">php artisan tinker</span>
+<span class="str">>>> $c = \App\Models\Conversion::latest()->first();
+>>> $c->vendor;        // 'cisco-ios'  ← slug nuevo
+>>> $c->role;          // 'access'
+>>> strlen($c->source_config);  // longitud de la config original (legible, decifrado automático)
+>>> $c->features_detected;      // array con las features detectadas
+>>> $c->provider_used;          // 'anthropic' u 'ollama'</span></pre>
+            <div class="expected"><strong>Esperado</strong>Registro creado. <code>source_config</code> legible en PHP (el cast lo descifra automáticamente). En la BD raw, el campo muestra texto cifrado.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar que en phpMyAdmin el campo source_config está cifrado</div>
+            <div class="step-detail">Abrir phpMyAdmin → tabla <code>conversions</code> → último registro. El campo <code>source_config</code> debe mostrar texto ilegible (base64 cifrado), no la config IOS original.</div>
+            <div class="expected"><strong>Esperado</strong>Texto del tipo <code>eyJpdiI6...</code> (JSON base64 de AES). NO texto con "hostname SW-ACCESO-01".</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Probar el botón "Copiar" del resultado EXOS</div>
+            <div class="step-detail">Hacer clic en el botón de copiar en el panel de resultado EXOS. Pegar en un editor de texto y verificar que el contenido es correcto (sin caracteres extra).</div>
+            <div class="expected"><strong>Esperado</strong>Config EXOS completa en el portapapeles. Sin comentarios inline de IOS mezclados.</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+  <!-- FASE 6 — AUDITORÍA -->
+  <div class="phase ph-audit" id="f6">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">6</div>
+      <div class="phase-title">
+        <h2>Auditoría y validación del resultado</h2>
+        <div class="desc">Verificar que el MigrationAuditor detecta la equivalencia funcional correctamente</div>
+      </div>
+      <span class="phase-badge">5 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Obtener el ID de la conversión creada en la Fase 5</div>
+            <pre><span class="str">>>> \App\Models\Conversion::latest()->first()->id;</span>
+<span class="comment"># Anotar el ID, p.ej.: 7</span></pre>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Ejecutar la auditoría desde CLI con el ID</div>
+            <pre><span class="cmd">php artisan audit:migration --conversion=7</span></pre>
+            <div class="expected"><strong>Esperado</strong>
+              <ul style="margin:6px 0 0 16px;font-size:12px">
+                <li>Equivalencia funcional: ≥ 70% (idealmente ≥ 85%)</li>
+                <li>Categoría VLANs: 100% (3/3 VLANs presentes)</li>
+                <li>Categoría LACP: 100% (grupo LAG presente)</li>
+                <li>Categoría Servicios: ≥ 75% (snmp, ntp, syslog, ssh)</li>
+                <li>Riesgo: LOW o MEDIUM (no HIGH)</li>
+              </ul>
+            </div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Exportar el reporte de auditoría en JSON</div>
+            <pre><span class="cmd">php artisan audit:migration --conversion=7 --json > C:\temp\audit-report.json</span>
+<span class="cmd">cat C:\temp\audit-report.json | python -m json.tool | head -50</span></pre>
+            <div class="expected"><strong>Esperado</strong>JSON válido con <code>equivalencePercent</code>, <code>riskLevel</code>, <code>categoryScores</code> y array <code>findings</code>.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Probar edición del resultado en el historial web</div>
+            <div class="step-detail">Ir a <code>/admin/history/{id}</code>. Hacer una modificación pequeña en la config EXOS (p.ej. cambiar el nombre de un VLAN). Guardar con el botón "Actualizar configuración".</div>
+            <div class="expected"><strong>Esperado</strong>Respuesta JSON <code>success: true</code>. El campo <code>result_config</code> actualizado en BD (con cifrado).</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Aprobar la conversión como referencia RAG</div>
+            <div class="step-detail">En la vista de detalle, hacer clic en "Aprobar como referencia RAG". Agregar una nota de validación opcional.</div>
+            <div class="expected"><strong>Esperado</strong>El campo <code>validated = true</code> en BD. El ConversionObserver dispara automáticamente la indexación en <code>rag_documents</code>.</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <p class="section-label">Funcionalidades avanzadas</p>
+
+  <!-- FASE 7 — RAG -->
+  <div class="phase ph-rag" id="f7">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">7</div>
+      <div class="phase-title">
+        <h2>Flujo RAG — Indexación y búsqueda</h2>
+        <div class="desc">Verificar que la conversión aprobada se indexa y mejora la siguiente conversión</div>
+      </div>
+      <span class="phase-badge">4 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar que el ConversionObserver indexó el documento</div>
+            <pre><span class="str">>>> \App\Models\RagDocument::latest()->first();
+<span class="comment"># Debe existir un documento con la config EXOS aprobada</span>
+>>> \App\Models\RagDocument::count(); // debe haber incrementado en 1</span></pre>
+            <div class="expected"><strong>Esperado</strong>1 documento RAG nuevo. Vendor = extreme-exos. Campo <code>embedding</code> con array de vectores.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Indexar toda la biblioteca de referencias manualmente</div>
+            <div class="step-detail">Si hay referencias previas en la biblioteca, reindexar todo el corpus.</div>
+            <pre><span class="cmd">php artisan rag:index</span>
+<span class="comment"># o para un vendor específico:</span>
+<span class="cmd">php artisan rag:index --vendor=extreme-exos</span></pre>
+            <div class="expected"><strong>Esperado</strong>Documentos indexados = cantidad de referencias activas. Sin errores de embedding.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Ejecutar una segunda conversión y verificar que el RAG se usa</div>
+            <div class="step-detail">Hacer una segunda conversión con una config ligeramente diferente (cambiar el hostname). Buscar en el log que el RAG recuperó contexto relevante.</div>
+            <pre><span class="cmd">tail -50 C:\xampp\htdocs\laravel\netconverter\storage\logs\laravel.log | grep -i "rag\|contexto\|similar"</span></pre>
+            <div class="expected"><strong>Esperado</strong>Log muestra "RAG: N documentos recuperados" o similar. El prompt enviado al LLM incluye el bloque de ejemplo RAG.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar la biblioteca de referencias en la UI</div>
+            <div class="step-detail">Navegar a <code>/admin/reference</code>. Confirmar que la conversión aprobada aparece listada. Verificar que se puede activar/desactivar.</div>
+            <div class="expected"><strong>Esperado</strong>Registro visible con vendor, rol y estado activo. Toggle funcional.</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+  <!-- FASE 8 — SEGURIDAD -->
+  <div class="phase ph-sec" id="f8">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">8</div>
+      <div class="phase-title">
+        <h2>Verificación de los 4 fixes de seguridad</h2>
+        <div class="desc">Probar que rate limiting, validación de tamaño, cifrado y slugs funcionan</div>
+      </div>
+      <span class="phase-badge">5 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Fix #1 — Probar rate limiting: 4 requests en menos de 1 minuto</div>
+            <div class="step-detail">Con la sesión activa, usar curl o el formulario web para enviar 4 conversiones seguidas rápidamente. La 4ª debe ser rechazada.</div>
+            <pre><span class="comment"># Desde PowerShell (requiere sesión auth; adaptar cookie)</span>
+<span class="cmd">1..4 | ForEach-Object {
+  Invoke-WebRequest -Uri "http://localhost/.../admin/convert" `
+    -Method POST -Body @{config="hostname TEST"; vendor="cisco-ios"; role="access"} `
+    -Headers @{"Cookie"="laravel_session=..."} | Select StatusCode
+}</span></pre>
+            <div class="expected"><strong>Esperado</strong>Requests 1-3: status 200 (o error de validación por config mínima, no 429). Request 4: status <strong>429</strong> con mensaje "Demasiadas conversiones".</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Fix #2 — Probar validación de tamaño: enviar config de 600 KB</div>
+            <pre><span class="cmd">php artisan tinker</span>
+<span class="str">>>> $bigConfig = str_repeat("! linea de relleno\n", 35000); // ~700KB
+>>> strlen($bigConfig); // debe ser > 512000</span>
+<span class="comment"># Al enviarlo al formulario, debe fallar la validación</span></pre>
+            <div class="expected"><strong>Esperado</strong>Respuesta 422 con error de validación: "El campo config no puede tener más de 512000 caracteres."</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Fix #3 — Verificar cifrado en BD directamente desde MySQL</div>
+            <pre><span class="cmd">mysql -u root netconverter -e "SELECT id, LEFT(source_config,60) FROM conversions ORDER BY id DESC LIMIT 1;"</span></pre>
+            <div class="expected"><strong>Esperado</strong>El valor mostrado comienza con <code>eyJpdi</code> (base64 de JSON cifrado AES), NO con texto legible de IOS.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Fix #4 — Verificar que el select en el formulario envía el slug correcto</div>
+            <div class="step-detail">Abrir DevTools del navegador (F12) → pestaña Network. Hacer una conversión y capturar el request POST a <code>/convert</code>. Revisar el body del request.</div>
+            <div class="expected"><strong>Esperado</strong>El campo <code>vendor</code> en el body tiene valor <code>cisco-ios</code> (NO <code>cisco</code>). El servidor responde 200, no 422.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Fix #4 — Verificar que un slug inválido es rechazado</div>
+            <pre><span class="comment"># Enviar slug viejo 'cisco' al endpoint</span>
+<span class="cmd">Invoke-WebRequest -Uri ".../admin/convert" -Method POST `
+  -Body @{config="hostname X"; vendor="cisco"; role="access"; _token="..."}</span></pre>
+            <div class="expected"><strong>Esperado</strong>Status 422. Error de validación: "El campo vendor seleccionado no es válido." Los slugs <code>cisco</code>, <code>huawei</code>, <code>extreme</code>, <code>hp</code> son rechazados.</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+  <!-- FASE 9 — CLI -->
+  <div class="phase ph-cli" id="f9">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <div class="phase-num">9</div>
+      <div class="phase-title">
+        <h2>Comandos Artisan y CLI</h2>
+        <div class="desc">Verificar las herramientas de línea de comandos del sistema</div>
+      </div>
+      <span class="phase-badge">3 pasos</span>
+      <span style="color:#94a3b8;margin-left:8px">▼</span>
+    </div>
+    <div class="phase-content">
+      <ul class="steps">
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Listar todos los comandos Artisan de NetConverter</div>
+            <pre><span class="cmd">php artisan list | grep -E "rag:|audit:|netconverter:"</span></pre>
+            <div class="expected"><strong>Esperado</strong>Deben aparecer:
+              <ul style="margin:6px 0 0 16px;font-size:12px">
+                <li><code>audit:migration</code> — Audita equivalencia funcional de una migración</li>
+                <li><code>rag:index</code> — Indexa documentos en el corpus RAG</li>
+                <li><code>netconverter:encrypt-configs</code> — Cifra registros existentes</li>
+              </ul>
+            </div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Probar auditoría desde archivos externos (sin BD)</div>
+            <div class="step-detail">Guardar la config IOS de ejemplo en <code>C:\temp\origen.cfg</code> y la config EXOS generada en <code>C:\temp\destino.cfg</code>.</div>
+            <pre><span class="cmd">php artisan audit:migration `
+  --source=C:\temp\origen.cfg `
+  --generated=C:\temp\destino.cfg `
+  --target=extreme-exos `
+  --summary</span></pre>
+            <div class="expected"><strong>Esperado</strong>Reporte ASCII con porcentaje de equivalencia. Sin errores PHP. Útil para auditar fuera del flujo web.</div>
+          </div>
+        </li>
+
+        <li class="step">
+          <div class="step-check" onclick="toggle(this)"></div>
+          <div class="step-body">
+            <div class="step-action">Verificar el log final para detectar errores no esperados</div>
+            <pre><span class="cmd">Get-Content C:\xampp\htdocs\laravel\netconverter\storage\logs\laravel.log `
+  | Select-String "ERROR|CRITICAL|Exception" | Select-Object -Last 20</span></pre>
+            <div class="expected"><strong>Esperado</strong>Solo los errores que sean esperados (como intentos de rate limiting). Sin excepciones no manejadas, errores de BD o errores de parsing.</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  NetConverter — Plan de Pruebas End-to-End &nbsp;|&nbsp; Junio 2026 &nbsp;|&nbsp; 42 pasos · 9 fases
+</div>
+
+<script>
+  // ─── Toggle pasos ──────────────────────────────────────────────
+  function toggle(el) {
+    el.classList.toggle('done');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const total = document.querySelectorAll('.step-check').length;
+    const done  = document.querySelectorAll('.step-check.done').length;
+    const pct   = Math.round((done / total) * 100);
+    document.getElementById('prog-bar').style.width   = pct + '%';
+    document.getElementById('prog-label').textContent = done + ' / ' + total + ' pasos';
+  }
+
+  // ─── Toggle fases ──────────────────────────────────────────────
+  function togglePhase(header) {
+    const content = header.nextElementSibling;
+    const arrow   = header.querySelector('span:last-child');
+    const open    = content.style.display !== 'none';
+    content.style.display = open ? 'none' : 'block';
+    arrow.textContent     = open ? '▶' : '▼';
+  }
+
+  // ─── Estado inicial ────────────────────────────────────────────
+  updateProgress();
+</script>
+</body>
+</html>

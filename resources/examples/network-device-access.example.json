@@ -1,0 +1,462 @@
+{
+  "_comment": "Ejemplo real: Switch de acceso Cisco IOS - 48 puertos con LACP, MSTP y VoIP",
+  "_source_vendor": "Cisco IOS 15.2(4)E",
+  "_equipment": "Cisco Catalyst 2960X-48TS-L",
+
+  "hostname": "SW-ACCESO-PISO2",
+  "detected_vendor": "cisco-ios",
+  "role": "access",
+  "features_detected": [
+    "vlan", "port-access", "port-trunk", "lacp", "stp-mstp",
+    "snmp", "ntp", "syslog", "ssh", "hostname", "acl"
+  ],
+
+  "vlans": [
+    { "id": 10,  "name": "DATOS",      "active": true },
+    { "id": 20,  "name": "VOIP",       "active": true },
+    { "id": 30,  "name": "IMPRESORAS", "active": true },
+    { "id": 99,  "name": "MGMT",       "active": true },
+    { "id": 999, "name": "NATIVA",     "active": true }
+  ],
+
+  "interfaces": [
+    {
+      "name": "GigabitEthernet1/0/1",
+      "mode": "access",
+      "description": "PC-USUARIO-001",
+      "shutdown": false,
+      "access_vlan": 10,
+      "native_vlan": null,
+      "trunk_allowed_vlans": [],
+      "ip_addresses": [],
+      "lag_group_id": null,
+      "lag_mode": null,
+      "helper_addresses": [],
+      "hsrp_groups": [],
+      "stp_portfast": true,
+      "stp_bpduguard": true,
+      "stp_cost": null,
+      "stp_priority": null,
+      "dhcp_snooping": false,
+      "mac_limit": 1,
+      "vrf": null,
+      "ingress_policy": null,
+      "egress_policy": "PM-ACCESS-OUT",
+      "ingress_acl": null,
+      "egress_acl": null
+    },
+    {
+      "name": "GigabitEthernet1/0/2",
+      "mode": "access",
+      "description": "TELEFONO-IP-001",
+      "shutdown": false,
+      "access_vlan": 20,
+      "native_vlan": null,
+      "trunk_allowed_vlans": [],
+      "ip_addresses": [],
+      "lag_group_id": null,
+      "lag_mode": null,
+      "helper_addresses": [],
+      "hsrp_groups": [],
+      "stp_portfast": true,
+      "stp_bpduguard": true,
+      "stp_cost": null,
+      "stp_priority": null,
+      "dhcp_snooping": false,
+      "mac_limit": null,
+      "vrf": null,
+      "ingress_policy": "PM-VOIP-IN",
+      "egress_policy": null,
+      "ingress_acl": null,
+      "egress_acl": null
+    },
+    {
+      "name": "GigabitEthernet1/0/47",
+      "mode": "lag-member",
+      "description": "UPLINK-DIST-01 Po1",
+      "shutdown": false,
+      "access_vlan": null,
+      "native_vlan": null,
+      "trunk_allowed_vlans": [],
+      "ip_addresses": [],
+      "lag_group_id": 1,
+      "lag_mode": "active",
+      "helper_addresses": [],
+      "hsrp_groups": [],
+      "stp_portfast": false,
+      "stp_bpduguard": false,
+      "stp_cost": null,
+      "stp_priority": null,
+      "dhcp_snooping": false,
+      "mac_limit": null,
+      "vrf": null,
+      "ingress_policy": null,
+      "egress_policy": null,
+      "ingress_acl": null,
+      "egress_acl": null
+    },
+    {
+      "name": "GigabitEthernet1/0/48",
+      "mode": "lag-member",
+      "description": "UPLINK-DIST-01 Po1",
+      "shutdown": false,
+      "access_vlan": null,
+      "native_vlan": null,
+      "trunk_allowed_vlans": [],
+      "ip_addresses": [],
+      "lag_group_id": 1,
+      "lag_mode": "active",
+      "helper_addresses": [],
+      "hsrp_groups": [],
+      "stp_portfast": false,
+      "stp_bpduguard": false,
+      "stp_cost": null,
+      "stp_priority": null,
+      "dhcp_snooping": false,
+      "mac_limit": null,
+      "vrf": null,
+      "ingress_policy": null,
+      "egress_policy": null,
+      "ingress_acl": null,
+      "egress_acl": null
+    },
+    {
+      "name": "Vlan99",
+      "mode": "svi",
+      "description": "INTERFAZ DE GESTION",
+      "shutdown": false,
+      "access_vlan": 99,
+      "native_vlan": null,
+      "trunk_allowed_vlans": [],
+      "ip_addresses": [
+        { "ip": "10.99.2.10", "prefix": 24 }
+      ],
+      "lag_group_id": null,
+      "lag_mode": null,
+      "helper_addresses": [],
+      "hsrp_groups": [],
+      "stp_portfast": false,
+      "stp_bpduguard": false,
+      "stp_cost": null,
+      "stp_priority": null,
+      "dhcp_snooping": false,
+      "mac_limit": null,
+      "vrf": null,
+      "ingress_policy": null,
+      "egress_policy": null,
+      "ingress_acl": "ACL-MGMT-IN",
+      "egress_acl": null
+    },
+    {
+      "name": "Port-channel1",
+      "mode": "trunk",
+      "description": "LACP-UPLINK-DIST-01",
+      "shutdown": false,
+      "access_vlan": null,
+      "native_vlan": 999,
+      "trunk_allowed_vlans": [10, 20, 30, 99],
+      "ip_addresses": [],
+      "lag_group_id": null,
+      "lag_mode": null,
+      "helper_addresses": [],
+      "hsrp_groups": [],
+      "stp_portfast": false,
+      "stp_bpduguard": false,
+      "stp_cost": null,
+      "stp_priority": null,
+      "dhcp_snooping": false,
+      "mac_limit": null,
+      "vrf": null,
+      "ingress_policy": null,
+      "egress_policy": null,
+      "ingress_acl": null,
+      "egress_acl": null
+    }
+  ],
+
+  "lag_groups": [
+    {
+      "id": 1,
+      "mode": "lacp-active",
+      "members": ["GigabitEthernet1/0/47", "GigabitEthernet1/0/48"],
+      "description": "LACP-UPLINK-DIST-01",
+      "hash_algorithm": "address-based-L2",
+      "mlag": false
+    }
+  ],
+
+  "stp": {
+    "mode": "mstp",
+    "mst_region": "EMPRESA-RED",
+    "mst_revision": 1,
+    "instances": [
+      { "id": 1, "vlans": [10, 20, 30], "priority": 32768 },
+      { "id": 2, "vlans": [99, 999],    "priority": 32768 }
+    ],
+    "vlan_priorities": {},
+    "global_priority": null,
+    "portfast_default": true,
+    "bpduguard_default": true,
+    "loopguard_default": false
+  },
+
+  "routes": [
+    {
+      "type": "default",
+      "prefix": "0.0.0.0",
+      "mask": "0.0.0.0",
+      "next_hop": "10.99.2.1",
+      "exit_interface": null,
+      "metric": null,
+      "admin_distance": null,
+      "vrf": null,
+      "tag": null
+    }
+  ],
+
+  "acls": [
+    {
+      "name": "ACL-MGMT-IN",
+      "type": "extended",
+      "remark": "Permite acceso SSH solo desde rango de gestión",
+      "entries": [
+        {
+          "sequence": 10,
+          "action": "remark",
+          "protocol": "ip",
+          "source": "any",
+          "source_wildcard": null,
+          "source_port": null,
+          "destination": "any",
+          "destination_wildcard": null,
+          "destination_port": null,
+          "icmp_type": null,
+          "remark": "Permite SSH desde red de NOC",
+          "log": false,
+          "established": false
+        },
+        {
+          "sequence": 20,
+          "action": "permit",
+          "protocol": "tcp",
+          "source": "10.10.10.0",
+          "source_wildcard": "0.0.0.255",
+          "source_port": null,
+          "destination": "any",
+          "destination_wildcard": null,
+          "destination_port": "eq 22",
+          "icmp_type": null,
+          "remark": null,
+          "log": false,
+          "established": false
+        },
+        {
+          "sequence": 30,
+          "action": "permit",
+          "protocol": "icmp",
+          "source": "10.10.10.0",
+          "source_wildcard": "0.0.0.255",
+          "source_port": null,
+          "destination": "any",
+          "destination_wildcard": null,
+          "destination_port": null,
+          "icmp_type": "echo",
+          "remark": null,
+          "log": false,
+          "established": false
+        },
+        {
+          "sequence": 100,
+          "action": "deny",
+          "protocol": "ip",
+          "source": "any",
+          "source_wildcard": null,
+          "source_port": null,
+          "destination": "any",
+          "destination_wildcard": null,
+          "destination_port": null,
+          "icmp_type": null,
+          "remark": null,
+          "log": true,
+          "established": false
+        }
+      ]
+    }
+  ],
+
+  "vrfs": [],
+
+  "class_maps": [
+    {
+      "name": "CM-VOIP-RTP",
+      "match_type": "match-any",
+      "match_statements": ["dscp ef", "dscp cs5"]
+    },
+    {
+      "name": "CM-DATOS-CRITICOS",
+      "match_type": "match-any",
+      "match_statements": ["dscp af31", "dscp af32", "dscp af33"]
+    }
+  ],
+
+  "qos_policies": [
+    {
+      "name": "PM-VOIP-IN",
+      "description": "Marcado de tráfico VoIP entrante",
+      "classes": [
+        {
+          "class_map_name": "CM-VOIP-RTP",
+          "bandwidth_kbps": null,
+          "bandwidth_percent": null,
+          "priority_kbps": null,
+          "priority_percent": null,
+          "police_rate_bps": null,
+          "police_burst_bytes": null,
+          "police_exceed_action": null,
+          "set_dscp": "ef",
+          "set_cos": "5",
+          "set_precedence": null,
+          "queue_limit": null,
+          "fair_queue": false,
+          "shape_average": false
+        },
+        {
+          "class_map_name": "class-default",
+          "bandwidth_kbps": null,
+          "bandwidth_percent": null,
+          "priority_kbps": null,
+          "priority_percent": null,
+          "police_rate_bps": null,
+          "police_burst_bytes": null,
+          "police_exceed_action": null,
+          "set_dscp": "default",
+          "set_cos": null,
+          "set_precedence": null,
+          "queue_limit": null,
+          "fair_queue": false,
+          "shape_average": false
+        }
+      ]
+    },
+    {
+      "name": "PM-ACCESS-OUT",
+      "description": "Egreso de puertos de acceso con prioridad VoIP",
+      "classes": [
+        {
+          "class_map_name": "CM-VOIP-RTP",
+          "bandwidth_kbps": null,
+          "bandwidth_percent": null,
+          "priority_kbps": 1000,
+          "priority_percent": null,
+          "police_rate_bps": null,
+          "police_burst_bytes": null,
+          "police_exceed_action": null,
+          "set_dscp": null,
+          "set_cos": null,
+          "set_precedence": null,
+          "queue_limit": "64 packets",
+          "fair_queue": false,
+          "shape_average": false
+        },
+        {
+          "class_map_name": "CM-DATOS-CRITICOS",
+          "bandwidth_kbps": null,
+          "bandwidth_percent": 50,
+          "priority_kbps": null,
+          "priority_percent": null,
+          "police_rate_bps": null,
+          "police_burst_bytes": null,
+          "police_exceed_action": null,
+          "set_dscp": null,
+          "set_cos": null,
+          "set_precedence": null,
+          "queue_limit": null,
+          "fair_queue": false,
+          "shape_average": false
+        },
+        {
+          "class_map_name": "class-default",
+          "bandwidth_kbps": null,
+          "bandwidth_percent": null,
+          "priority_kbps": null,
+          "priority_percent": null,
+          "police_rate_bps": null,
+          "police_burst_bytes": null,
+          "police_exceed_action": null,
+          "set_dscp": null,
+          "set_cos": null,
+          "set_precedence": null,
+          "queue_limit": null,
+          "fair_queue": true,
+          "shape_average": false
+        }
+      ]
+    }
+  ],
+
+  "services": [
+    {
+      "type": "snmp",
+      "config": {
+        "communities": [
+          { "name": "NOC-RO", "access": "RO" }
+        ],
+        "trapReceivers": [
+          { "ip": "10.10.10.50", "community": "NOC-TRAP" }
+        ],
+        "contact": "noc@empresa.com",
+        "location": "SEDE-CENTRAL-PISO2-RACK-A1",
+        "version": "v2c"
+      }
+    },
+    {
+      "type": "ntp",
+      "config": {
+        "servers": ["10.10.10.1", "10.10.10.2"],
+        "timezone": null,
+        "master": false
+      }
+    },
+    {
+      "type": "syslog",
+      "config": {
+        "hosts": ["10.10.10.100"],
+        "level": "informational",
+        "facility": null
+      }
+    },
+    {
+      "type": "ssh",
+      "config": {
+        "version": 2,
+        "timeout": 60,
+        "retries": null,
+        "enabled": true
+      }
+    }
+  ],
+
+  "management": {
+    "hostname": "SW-ACCESO-PISO2",
+    "domain_name": "empresa.local",
+    "dns_servers": ["10.10.10.53"],
+    "banner": "ACCESO RESTRINGIDO - Solo personal autorizado",
+    "enable_password": null,
+    "password_encrypt": true,
+    "local_users": {
+      "admin": 15,
+      "monitor": 7
+    },
+    "vty_config": {
+      "from": 0,
+      "to": 15,
+      "transport": "ssh",
+      "exec_timeout_min": 10,
+      "login": "local"
+    }
+  },
+
+  "ospf_router_id": null,
+  "ospf_process_id": null,
+  "bgp_asn": null
+}

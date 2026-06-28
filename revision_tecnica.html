@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revisión Técnica Senior — NetConverter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; color: #1a1a2e; line-height: 1.65; background: #f7f8fc; }
+  .cover { background: linear-gradient(135deg, #1a237e 0%, #0d47a1 60%, #01579b 100%); color: white; padding: 60px 80px; min-height: 200px; }
+  .cover h1 { font-size: 32px; font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
+  .cover .subtitle { font-size: 16px; opacity: 0.85; margin-bottom: 30px; }
+  .cover .meta { font-size: 13px; opacity: 0.70; }
+  .container { max-width: 1040px; margin: 0 auto; padding: 40px 60px; }
+  h2 { font-size: 22px; font-weight: 700; color: #0d47a1; border-bottom: 3px solid #0d47a1; padding-bottom: 8px; margin: 50px 0 20px; }
+  h3 { font-size: 16px; font-weight: 700; color: #1a237e; margin: 28px 0 10px; }
+  h4 { font-size: 14px; font-weight: 700; color: #283593; margin: 18px 0 8px; }
+  p { margin-bottom: 12px; }
+  ul, ol { margin: 10px 0 14px 24px; }
+  li { margin-bottom: 6px; }
+  .toc { background: #e8eaf6; border-left: 4px solid #3f51b5; padding: 20px 30px; margin: 30px 0; border-radius: 4px; }
+  .toc h3 { color: #1a237e; margin-top: 0; }
+  .toc ul { margin: 8px 0 0 20px; }
+  .toc a { color: #1a237e; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .verdict { display: flex; gap: 24px; flex-wrap: wrap; margin: 24px 0; }
+  .verdict-card { flex: 1; min-width: 160px; padding: 18px 20px; border-radius: 8px; text-align: center; }
+  .v-good  { background: #e8f5e9; border: 2px solid #43a047; }
+  .v-warn  { background: #fff8e1; border: 2px solid #fb8c00; }
+  .v-bad   { background: #ffebee; border: 2px solid #e53935; }
+  .v-info  { background: #e3f2fd; border: 2px solid #1e88e5; }
+  .verdict-card .score { font-size: 28px; font-weight: 800; }
+  .verdict-card .label { font-size: 12px; margin-top: 4px; font-weight: 600; opacity: 0.75; text-transform: uppercase; }
+  .finding { border-left: 4px solid #ccc; padding: 12px 16px; margin: 14px 0; border-radius: 0 6px 6px 0; background: white; }
+  .finding.critical { border-color: #e53935; }
+  .finding.warning  { border-color: #fb8c00; }
+  .finding.good     { border-color: #43a047; }
+  .finding.info     { border-color: #1e88e5; }
+  .finding .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tag-critical { background: #ffebee; color: #c62828; }
+  .tag-warning  { background: #fff3e0; color: #e65100; }
+  .tag-good     { background: #e8f5e9; color: #2e7d32; }
+  .tag-info     { background: #e3f2fd; color: #1565c0; }
+  .finding strong { display: block; font-size: 14px; margin-bottom: 4px; }
+  pre { background: #1e1e2e; color: #cdd6f4; padding: 16px 20px; border-radius: 6px; font-size: 12.5px; overflow-x: auto; line-height: 1.55; margin: 12px 0; }
+  code { background: #e8eaf6; color: #1a237e; padding: 2px 6px; border-radius: 3px; font-size: 12.5px; font-family: 'Cascadia Code', 'Consolas', monospace; }
+  pre code { background: none; color: inherit; padding: 0; }
+  .matrix { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+  .matrix th { background: #1a237e; color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .matrix td { padding: 9px 14px; border-bottom: 1px solid #e8eaf6; }
+  .matrix tr:nth-child(even) td { background: #f5f5ff; }
+  .bar { display: inline-flex; align-items: center; gap: 10px; }
+  .bar-fill { height: 12px; border-radius: 6px; display: inline-block; }
+  .proposal { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 18px 22px; margin: 16px 0; }
+  .proposal h4 { color: #2e7d32; margin-top: 0; }
+  .callout { background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px; padding: 14px 18px; margin: 14px 0; font-size: 13px; }
+  .callout.danger { background: #ffebee; border-color: #ef9a9a; }
+  .callout.success { background: #e8f5e9; border-color: #a5d6a7; }
+  .section-intro { color: #555; font-style: italic; margin-bottom: 20px; font-size: 13.5px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; vertical-align: middle; }
+  .badge-red    { background: #ffcdd2; color: #b71c1c; }
+  .badge-orange { background: #ffe0b2; color: #e65100; }
+  .badge-green  { background: #c8e6c9; color: #1b5e20; }
+  .badge-blue   { background: #bbdefb; color: #0d47a1; }
+  hr { border: none; border-top: 1px solid #e8eaf6; margin: 36px 0; }
+  .footer { background: #1a237e; color: white; text-align: center; padding: 28px; font-size: 13px; opacity: 0.9; margin-top: 60px; }
+  @media print { body { background: white; } .cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Revisión Técnica Senior — NetConverter</h1>
+  <div class="subtitle">Análisis de Arquitectura, Rendimiento, Seguridad y Escalabilidad</div>
+  <div class="meta">Plataforma inteligente de conversión de configuraciones de red multivendor · Laravel 11 · PHP 8.3<br>
+  Fecha: Junio 2026 &nbsp;|&nbsp; Revisión: v1.0</div>
+</div>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--  RESUMEN EJECUTIVO                                          -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="toc">
+  <h3>Tabla de Contenidos</h3>
+  <ul>
+    <li><a href="#resumen">1. Resumen Ejecutivo y Calificaciones</a></li>
+    <li><a href="#arquitectura">2. Arquitectura y Diseño</a></li>
+    <li><a href="#rendimiento">3. Rendimiento</a></li>
+    <li><a href="#seguridad">4. Seguridad</a></li>
+    <li><a href="#escalabilidad">5. Escalabilidad</a></li>
+    <li><a href="#calidad">6. Calidad de Código y Mantenibilidad</a></li>
+    <li><a href="#antipatrones">7. Antipatrones y Duplicaciones</a></li>
+    <li><a href="#riesgos">8. Riesgos Futuros</a></li>
+    <li><a href="#mejoras">9. Mejoras Propuestas</a></li>
+    <li><a href="#roadmap">10. Roadmap de Refactoring</a></li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="resumen">1. Resumen Ejecutivo y Calificaciones</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<p class="section-intro">
+  NetConverter es una plataforma de complejidad técnica alta. Implementa un pipeline de 8 fases con parser de estados, modelo de datos normalizado, motor RAG, generación determinista y auditoría funcional. El análisis cubre ~6.500 líneas de código de dominio.
+</p>
+
+<div class="verdict">
+  <div class="verdict-card v-good">
+    <div class="score">8/10</div>
+    <div class="label">Arquitectura</div>
+  </div>
+  <div class="verdict-card v-warn">
+    <div class="score">5/10</div>
+    <div class="label">Rendimiento</div>
+  </div>
+  <div class="verdict-card v-bad">
+    <div class="score">4/10</div>
+    <div class="label">Seguridad</div>
+  </div>
+  <div class="verdict-card v-warn">
+    <div class="score">5/10</div>
+    <div class="label">Escalabilidad</div>
+  </div>
+  <div class="verdict-card v-good">
+    <div class="score">8/10</div>
+    <div class="label">Legibilidad</div>
+  </div>
+  <div class="verdict-card v-warn">
+    <div class="score">6/10</div>
+    <div class="label">Acoplamiento</div>
+  </div>
+  <div class="verdict-card v-bad">
+    <div class="score">2/10</div>
+    <div class="label">Tests</div>
+  </div>
+</div>
+
+<p><strong>Lo más destacado positivo:</strong> diseño de dominio sólido (OCP/SRP respetados en parsers, generadores y factories), modelo de datos normalizado neutral-vendor, separación correcta de concern entre fases, y documentación inline de alta calidad.</p>
+<p><strong>Lo más urgente:</strong> el endpoint <code>/convert</code> ejecuta un proceso de 120+ segundos de forma sincrónica en el request HTTP, sin rate limiting, sin autenticación API, y persiste configuraciones de red completas sin cifrado. Son tres riesgos críticos independientes.</p>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="arquitectura">2. Arquitectura y Diseño</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h3>2.1 Lo que funciona bien</h3>
+
+<div class="finding good">
+  <span class="tag tag-good">Fortaleza</span>
+  <strong>Pipeline de 8 fases con separación clara de responsabilidades</strong>
+  Parser → Modelo Normalizado → Dictionary → RAG → Generator → LLM → Validator → Auditor. Cada fase es independiente y remplazable. El fallo en cualquier fase posterior no rompe el resultado principal (graceful degradation). Esto es arquitectura de producción.
+</div>
+
+<div class="finding good">
+  <span class="tag tag-good">Fortaleza</span>
+  <strong>Principio OCP bien aplicado en parsers y generadores</strong>
+  <code>ConfigParserInterface</code> + <code>ParserFactory</code> y <code>ConfigGeneratorInterface</code> + <code>GeneratorFactory</code> permiten añadir vendors sin tocar código existente. El registro mediante arrays de clases es idiomático y simple.
+</div>
+
+<div class="finding good">
+  <span class="tag tag-good">Fortaleza</span>
+  <strong>NetworkDevice como modelo de dominio neutral</strong>
+  La abstracción del modelo intermedio (<code>NetworkDevice</code> + entidades) es el núcleo correcto del proyecto. Desacopla completamente el origen del destino y permite que la IA trabaje sobre semántica, no sobre sintaxis.
+</div>
+
+<div class="finding good">
+  <span class="tag tag-good">Fortaleza</span>
+  <strong>CiscoIOSParser implementa correctamente una máquina de estados</strong>
+  El uso de constantes STATE_*, <code>finalizeCurrentBlock()</code> y despacho mediante <code>match()</code> es correcto, legible y extensible. Maneja correctamente el anidamiento de bloques IOS (VRF address-family, policy-map/class).
+</div>
+
+<h3>2.2 Problemas de Diseño</h3>
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>ConversionService viola Single Responsibility — 520 líneas con múltiples responsabilidades</strong>
+  El servicio orquesta el pipeline, construye el prompt del sistema, construye el prompt de usuario, llama a Anthropic, llama a Ollama, parsea el output crudo, y limpia comentarios inline. Son al menos 5 responsabilidades distintas. Si cambia el formato de respuesta de Anthropic, cambia si se añade un nuevo proveedor, cambia si cambia la estructura del prompt, cambia si cambia la lógica de post-procesamiento.
+  <br><br>
+  <strong>Impacto:</strong> cualquier cambio en el prompt requiere entender 520 líneas. Imposible hacer unit test del builder de prompts sin instanciar el servicio completo.
+</div>
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>GeneratorFactory instancia todos los generadores en cada llamada</strong>
+  <code>generators()</code> retorna <code>new ExosConfigGenerator(), new ArubaConfigGenerator()</code> en cada invocación. Cada llamada a <code>tryMake()</code>, <code>supports()</code> o <code>supportedVendors()</code> crea instancias innecesariamente. <code>supportedVendors()</code> crea el doble: una vez en <code>generators()</code> y otra al iterar sobre las instancias ya creadas en <code>make()</code>.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>ParserFactory usa instanciación en supportedVendors()</strong>
+  <code>array_map(fn($class) => (new $class())->vendorSlug(), static::$parsers)</code> instancia cada parser solo para obtener el slug. El slug podría ser una constante estática de la interfaz, evitando la instanciación.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>NetworkDevice::detectedFeatures() puede retornar duplicados antes de array_unique</strong>
+  Dentro del bucle de interfaces, si una interfaz tiene <code>hasHSRP()</code>, se añade <code>'vrrp'</code>. Si hay 20 interfaces con HSRP, se añade 20 veces antes del <code>array_unique</code> final. En configuraciones grandes esto genera trabajo innecesario. La deduplicación debería ser con un Set (array con clave = valor).
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>Conversion model no tiene scope de soft delete ni user_id</strong>
+  La tabla <code>conversions</code> no tiene <code>user_id</code>. Todos los usuarios ven el historial de todos los demás. No hay soft delete — una conversión borrada desaparece del corpus RAG sin traza.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="rendimiento">3. Rendimiento</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<p class="section-intro">El problema de rendimiento más grave es estructural: la conversión completa (8 fases + LLM) ocurre de forma sincrónica dentro del ciclo de request HTTP.</p>
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>Request HTTP de 120+ segundos — bloquea el proceso PHP</strong>
+  <code>ConversionController::convert()</code> llama a <code>ConversionService::convert()</code> que hace:
+  <ul style="margin-top:8px">
+    <li>HTTP a Anthropic API con <code>timeout(120)</code></li>
+    <li>HTTP a Ollama con <code>timeout(300)</code></li>
+    <li>Cálculo de embeddings (Ollama local)</li>
+    <li>Cosine similarity en PHP sobre corpus RAG (in-memory)</li>
+    <li>Generación determinista (ExosConfigGenerator: 1280 líneas de lógica)</li>
+  </ul>
+  En PHP-FPM con workers limitados, cada conversión puede ocupar un worker por hasta 5 minutos. Con 3-4 usuarios simultáneos el servidor queda sin workers disponibles.
+</div>
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>Cosine similarity en PHP puro sobre el corpus RAG completo</strong>
+  <code>RagService</code> pre-filtra por vendor en MySQL, pero luego hace cosine similarity en PHP iterando todos los documentos del resultado. Si el corpus tiene 1.000 documentos y el embedding tiene 768 dimensiones, son 768.000 multiplicaciones float en PHP por cada conversión. Sin índice vectorial ni pgvector/MySQL vector extension.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>ConnectivityService hace un socket TCP en cada request</strong>
+  <code>hasInternet()</code> abre un socket a 8.8.8.8:53 en cada llamada. Se llama en <code>resolveProvider()</code>, que se llama en <code>convert()</code> y en <code>index()</code>. No hay caché del resultado. Timeout de 3 segundos por request añade latencia base.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>DictionaryService — cache key incorrecto cuando hay NetworkDevice</strong>
+  La clave de caché incluye <code>$detectedFeatures</code> (array) pero excluye <code>$device</code> (NetworkDevice). La función acepta el <code>$device</code> como parámetro pero el caché no lo contempla: dos conversiones con mismas features pero distinto dispositivo compartirán el mismo contexto cacheado, potencialmente perdiendo información device-específica que el buildContext pudiera derivar del modelo.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>finalizeVlan() usa bucle O(n²) para detectar duplicados</strong>
+  En <code>CiscoIOSParser::finalizeVlan()</code>, cada VLAN al finalizarse itera todas las VLANs existentes para buscar duplicados. En configs con 200+ VLANs esto es O(n²). Solución trivial: usar un hash map <code>[$vlan->id => true]</code>.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>buildVRFInterfaceMap() es O(n×m)</strong>
+  Dos bucles anidados: para cada interfaz (n), itera todos los VRFs (m). En un core router con 500 interfaces y 100 VRFs son 50.000 comparaciones de strings. Solución: construir un índice <code>[$vrf->name => $vrf]</code> antes del bucle exterior.
+</div>
+
+<div class="finding good">
+  <span class="tag tag-good">Positivo</span>
+  <strong>DictionaryService con caché de 10 minutos es correcto</strong>
+  El contexto del diccionario (reglas, equivalencias, restricciones) cambia raramente. El TTL de 600 segundos con <code>Cache::remember()</code> es apropiado. La key incluye las features detectadas, evitando colisiones entre conversiones con distinto conjunto de features.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="seguridad">4. Seguridad</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<p class="section-intro">Aquí está la mayor brecha del proyecto. Hay tres vulnerabilidades críticas independientes.</p>
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>El endpoint /convert no tiene rate limiting</strong>
+  <code>Route::post('/convert', ...)</code> en <code>admin.php</code> no tiene throttle. Cualquier usuario autenticado puede disparar conversiones en paralelo, cada una consumiendo un proceso PHP por hasta 5 minutos y una llamada a la API de Anthropic (coste real en dólares). Sin rate limiting, 10 requests simultáneos = $10+ en API calls en minutos.
+  <br><br>
+  <strong>Fix inmediato:</strong> <code>Route::post('/convert', ...)->middleware('throttle:3,1')</code> (3 por minuto por usuario).
+</div>
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>Las configuraciones de red se guardan en texto plano en la BD</strong>
+  <code>source_config</code> y <code>result_config</code> son <code>longText</code> sin cifrado. Las configuraciones de red contienen: IPs de gestión, comunidades SNMP, claves TACACS/RADIUS (en texto o cifrado reversible), usuarios locales, topología completa de la red. Un dump de la BD expone la infraestructura de red completa del cliente.
+  <br><br>
+  <strong>Fix:</strong> cifrar con <code>encrypted</code> cast de Laravel (usa AES-256-CBC con <code>APP_KEY</code>) o usar cifrado a nivel de columna en MariaDB.
+</div>
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>Validación de vendor en ConversionController no coincide con parsers reales</strong>
+  La regla de validación es <code>'vendor' => 'required|in:cisco,cisco-nxos,huawei,extreme,hp'</code>, pero los slugs reales del sistema son <code>cisco-ios</code>, <code>cisco-nxos</code>, <code>huawei-vrp</code>, <code>extreme-exos</code>, <code>aruba-os-cx</code>. Hay una desconexión entre lo que valida el controller y lo que entiende el parser. Esto significa que pasar <code>vendor=cisco</code> (válido para el controller) puede generar comportamiento inesperado en el pipeline.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>No hay validación del tamaño de la configuración de entrada</strong>
+  <code>'config' => 'required|string|min:10'</code> — sin límite superior. Un actor malicioso puede enviar un archivo de 50MB que el parser intenta procesar en memoria línea a línea, consumiendo toda la RAM del servidor y potencialmente causando OOM en PHP.
+  <br><br>
+  <strong>Fix:</strong> añadir <code>max:512000</code> (500KB es suficiente para la configuración más grande).
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>La selección de proveedor se guarda en sesión sin validación server-side adicional</strong>
+  <code>setProvider()</code> acepta <code>'anthropic'</code> u <code>'ollama'</code> y lo guarda en sesión. Aunque hay validación <code>in_array</code>, si alguien manipula la sesión (session hijacking) puede forzar a usar Ollama (eludir controles) o Anthropic (consumir créditos API). La lógica de selección de proveedor debería estar en config, no en sesión de usuario.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>Logs potencialmente exponen configuraciones de red</strong>
+  <code>Log::error('Anthropic API error', [...'body' => $response->body()])</code> en <code>ConversionService</code>. Si la respuesta de error de Anthropic incluye fragmentos del prompt (que contiene la config de red completa), los logs del servidor exponen configuraciones de clientes. Depende del proveedor, pero es un riesgo real.
+</div>
+
+<div class="finding info">
+  <span class="tag tag-info">Info</span>
+  <strong>Las rutas admin usan middleware auth — correcto</strong>
+  El grupo <code>Route::middleware('web','auth')</code> en <code>bootstrap/app.php</code> protege todas las rutas admin con autenticación. Laravel Jetstream/Fortify gestiona la autenticación. Esto es correcto.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="escalabilidad">5. Escalabilidad</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>Arquitectura síncrona bloquea el escalado horizontal</strong>
+  Para escalar a múltiples usuarios simultáneos es necesario un sistema de colas. La conversión debe ser asíncrona: el usuario recibe un <code>job_id</code> inmediatamente y consulta el estado mediante polling o WebSocket. Con la arquitectura actual, escalar de 2 a 20 usuarios simultáneos requiere 20x más servidores PHP.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>RAG in-memory no escala con el corpus</strong>
+  La similitud coseno se calcula en PHP sobre todos los documentos recuperados de MySQL. A 10.000 documentos RAG, este proceso puede tardar segundos en PHP. La solución escalable es pgvector (PostgreSQL) o MySQL Vector (8.0.32+) para hacer la búsqueda vectorial en el motor de BD.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>ExosConfigGenerator — 1.280 líneas en una sola clase</strong>
+  El generador cubre 14 secciones en una clase. Cada nueva feature (BGP nativo, QinQ, MPLS) incrementa la complejidad ciclomática. La clase debería descomponerse en generadores de sección (<code>VlanSectionGenerator</code>, <code>OspfSectionGenerator</code>, etc.) con un orquestador que los invoque en orden.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>MigrationAuditor — 923 líneas en una sola clase</strong>
+  Mismo problema: 9 métodos privados de auditoría más el orquestador. Difícil de extender sin riesgo de regresión. Si se añade una categoría nueva (ej: BGP peers, MLAG), hay que modificar la clase principal.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="calidad">6. Calidad de Código y Mantenibilidad</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h3>6.1 Lo que funciona bien</h3>
+
+<div class="finding good">
+  <span class="tag tag-good">Positivo</span>
+  <strong>declare(strict_types=1) consistente en todos los archivos de dominio</strong>
+  Todos los servicios, parsers y entidades declaran strict_types. Solo el modelo <code>Conversion</code> y el <code>ConnectivityService</code> carecen de él. Esto es señal de disciplina.
+</div>
+
+<div class="finding good">
+  <span class="tag tag-good">Positivo</span>
+  <strong>Constructor Promotion + readonly en DTOs</strong>
+  <code>GenerationResult</code>, <code>AuditFinding</code>, <code>AuditReport</code> usan constructor promotion con <code>readonly</code>. Inmutabilidad correcta para DTOs de resultado.
+</div>
+
+<div class="finding good">
+  <span class="tag tag-good">Positivo</span>
+  <strong>Comentarios de dominio de alta calidad</strong>
+  La documentación inline explica el "por qué" (no solo el "qué"). Ejemplos: el PHPDoc de <code>NetworkDevice</code> explica la filosofía completa del modelo intermedio. El diagrama ASCII en <code>RagService</code> muestra el flujo completo. Esto es código de producción real.
+</div>
+
+<div class="finding good">
+  <span class="tag tag-good">Positivo</span>
+  <strong>Uso correcto de match() en lugar de switch/if-else chains</strong>
+  El parser usa <code>match($this->state)</code> para despacho de estados, el modelo usa <code>match($iface->mode)</code> para features. Limpio y exhaustivo.
+</div>
+
+<h3>6.2 Problemas de Calidad</h3>
+
+<div class="finding critical">
+  <span class="tag tag-critical">Crítico</span>
+  <strong>Cero tests de dominio — el código más crítico no está probado</strong>
+  Los únicos tests son los generados por Jetstream (autenticación, perfil). No hay un solo test para:
+  <ul style="margin-top:8px">
+    <li><code>CiscoIOSParser</code> — 1.541 líneas de parser con máquina de estados</li>
+    <li><code>ExosConfigGenerator</code> — 1.280 líneas de lógica de generación determinista</li>
+    <li><code>MigrationAuditor</code> — 923 líneas de lógica de auditoría</li>
+    <li><code>NetworkDevice::detectedFeatures()</code> — lógica crítica para el pipeline</li>
+    <li><code>ConversionValidator</code> — reglas regex por vendor</li>
+  </ul>
+  Un bug en el parser produce una configuración de red incorrecta que se aplica en producción. Este es el riesgo más alto de todos.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>Truncado del JSON del modelo intermedio en el prompt — lógica frágil</strong>
+  En <code>buildUserPrompt()</code>: se truncan las líneas del JSON a 150 con un cierre manual <code>}</code>. Esto puede producir JSON inválido si se corta dentro de un objeto anidado, enviando al LLM un JSON malformado que puede confundirlo.
+  <pre>// Línea 418 de ConversionService.php
+$jsonLines[] = '  ... (truncado) ...';
+$jsonLines[] = '}';</pre>
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>fixInlineComments() usa regex frágil</strong>
+  El regex <code>/^([^#"']+?)\s+#\s+(.+)$/</code> no maneja correctamente EXOS VLAN names con caracteres especiales, ni comentarios que contienen comillas. Es code-path de producción sin test.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>Rutas duplicadas en admin.php</strong>
+  Hay dos definiciones de <code>Route::get('/')</code> en admin.php (líneas 8 y 18). La primera retorna una vista <code>admin.dashboard</code> y la segunda llama al controller. Solo la última tiene efecto en Laravel pero crea confusión y puede generar errores en debugs.
+</div>
+
+<div class="finding warning">
+  <span class="tag tag-warning">Advertencia</span>
+  <strong>SSH siempre se añade como servicio — incluso si no está en la config origen</strong>
+  En <code>CiscoIOSParser::buildServices()</code>:
+  <pre>$this->device->services[] = ServiceConfig::ssh(
+    version: $this->sshVersion,
+    timeout: $this->sshTimeout,
+    enabled: true,  // ← siempre true, sin importar si IOS tiene SSH
+);</pre>
+  Toda conversión siempre incluye SSH en el modelo, aunque la config origen no lo tenga explícitamente configurado.
+</div>
+
+<div class="finding info">
+  <span class="tag tag-info">Info</span>
+  <strong>Conversion model falta cast de source_config y result_config</strong>
+  <code>source_config</code> y <code>result_config</code> son <code>longText</code> pero no tienen cast ni accessor. Al serializar a JSON en <code>detail()</code> se envían como strings crudos — correcto, pero debería documentarse explícitamente y considerar el tamaño en respuestas JSON (configs de 100KB en una respuesta JSON).
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="antipatrones">7. Antipatrones y Código Duplicado</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h3>7.1 Duplicación ConversionValidator ↔ DestinationModelExtractor</h3>
+
+<p>Ambas clases aplican regex sobre la misma configuración EXOS generada para detectar las mismas features. Las siguientes reglas están duplicadas:</p>
+
+<table class="matrix">
+  <thead><tr><th>Feature</th><th>ConversionValidator regex</th><th>DestinationModelExtractor regex</th></tr></thead>
+  <tbody>
+    <tr><td>VLANs</td><td><code>/create\s+vlan/i</code></td><td><code>/create\s+vlan\s+"([^"]+)"\s+tag\s+(\d+)/i</code></td></tr>
+    <tr><td>SVIs</td><td><code>/configure\s+vlan\s+\S+\s+ipaddress/i</code></td><td><code>/configure\s+vlan\s+"([^"]+)"\s+ipaddress\s+([\d.\/]+)/i</code></td></tr>
+    <tr><td>LACP</td><td><code>/enable\s+sharing/i</code></td><td><code>/enable\s+sharing\s+(\S+)\s+grouping/i</code></td></tr>
+    <tr><td>OSPF</td><td><code>/enable\s+ospf/i</code></td><td><code>/enable\s+ospf\b/i</code></td></tr>
+    <tr><td>SNMP</td><td><code>/configure\s+snmp\s+add\s+community/i</code></td><td><code>/configure\s+snmp\s+add\s+community/i</code> (idéntico)</td></tr>
+    <tr><td>NTP</td><td><code>/enable\s+sntp-client/i</code></td><td><code>/enable\s+sntp-client/i</code> (idéntico)</td></tr>
+    <tr><td>Syslog</td><td><code>/configure\s+syslog\s+add/i</code></td><td><code>/configure\s+syslog\s+add/i</code> (idéntico)</td></tr>
+    <tr><td>SSH</td><td><code>/enable\s+ssh2/i</code></td><td><code>/enable\s+ssh2/i</code> (idéntico)</td></tr>
+  </tbody>
+</table>
+
+<p>El <code>DestinationModelExtractor</code> es un superset del <code>ConversionValidator</code>. La solución es que el Validator use el modelo funcional extraído por el Extractor, en lugar de re-aplicar regex.</p>
+
+<h3>7.2 Lógica de mapeo vendor label duplicada</h3>
+
+<p>El array <code>$vendorNames</code> está en <code>ConversionService::buildUserPrompt()</code> y el accessor <code>getVendorLabelAttribute()</code> está en <code>Conversion</code> model. Ambos mapean vendor slug → label con valores distintos (ej: <code>ConversionService</code> tiene <code>'cisco-iosxe'</code> pero el model no). Esta información debería vivir en un único lugar.</p>
+
+<h3>7.3 Construcción de prompts mezclada con lógica de negocio</h3>
+
+<p><code>buildSystemPrompt()</code> y <code>buildUserPrompt()</code> son métodos de 150+ líneas en <code>ConversionService</code>. El prompt es un detalle de implementación del LLM que cambiará frecuentemente a medida que se ajuste. Mezclar la lógica de ensamblado del pipeline con la lógica de construcción de prompts hace que ambas cosas sean más difíciles de probar y modificar.</p>
+
+<h3>7.4 Antipatrón: resultado como array abierto</h3>
+
+<p><code>ConversionService::convert()</code> retorna un array sin tipo. Se van añadiendo claves dinámicamente (<code>$result['audit_report']</code>, <code>$result['audit_text']</code>, <code>$result['validation']</code>, etc.) en distintos puntos del método. Si una clave es null o no existe, el acceso en el controller produce un error no descriptivo. Debería ser un DTO tipado.</p>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="riesgos">8. Riesgos Futuros</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<table class="matrix">
+  <thead>
+    <tr><th>Riesgo</th><th>Probabilidad</th><th>Impacto</th><th>Mitigación actual</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Config de red incorrecta aplicada en producción por bug del parser</td>
+      <td><span class="badge badge-red">ALTA</span></td>
+      <td><span class="badge badge-red">CRÍTICO</span></td>
+      <td>Ninguna — cero tests de parser</td>
+    </tr>
+    <tr>
+      <td>Agotamiento de créditos API por requests maliciosos</td>
+      <td><span class="badge badge-orange">MEDIA</span></td>
+      <td><span class="badge badge-orange">ALTO</span></td>
+      <td>Solo autenticación básica</td>
+    </tr>
+    <tr>
+      <td>Exposición de configs de red por dump de BD</td>
+      <td><span class="badge badge-orange">MEDIA</span></td>
+      <td><span class="badge badge-red">CRÍTICO</span></td>
+      <td>Ninguna — texto plano en BD</td>
+    </tr>
+    <tr>
+      <td>Timeout en servidor web por conversión lenta</td>
+      <td><span class="badge badge-red">ALTA</span></td>
+      <td><span class="badge badge-orange">ALTO</span></td>
+      <td>timeout(120) en HTTP client</td>
+    </tr>
+    <tr>
+      <td>Ruptura de compatibilidad al agregar nuevo vendor</td>
+      <td><span class="badge badge-blue">BAJA</span></td>
+      <td><span class="badge badge-orange">MEDIO</span></td>
+      <td>OCP bien implementado</td>
+    </tr>
+    <tr>
+      <td>RAG corpus creciendo sin límite de tamaño</td>
+      <td><span class="badge badge-orange">MEDIA</span></td>
+      <td><span class="badge badge-orange">ALTO</span></td>
+      <td>MIN_SCORE threshold</td>
+    </tr>
+    <tr>
+      <td>Prompts LLM demasiado largos (> context window)</td>
+      <td><span class="badge badge-orange">MEDIA</span></td>
+      <td><span class="badge badge-orange">ALTO</span></td>
+      <td>Truncado a 150 líneas (frágil)</td>
+    </tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="mejoras">9. Mejoras Propuestas</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h3>9.1 [URGENTE] Asincronizar la conversión con Jobs</h3>
+
+<div class="proposal">
+  <h4>Propuesta: ConversionJob + polling</h4>
+  <p>En lugar de ejecutar el pipeline en el request, el controller despacha un Job y retorna el ID:</p>
+</div>
+
+<pre><code>// ConversionController.php — PROPUESTO
+public function convert(Request $request): JsonResponse
+{
+    $request->validate([/* ... */]);
+
+    $job = ConversionJob::dispatch(
+        config:     $request->input('config'),
+        vendor:     $request->input('vendor'),
+        role:       $request->input('role'),
+        extraNotes: $request->input('extra_notes', ''),
+        context:    $context,
+        userId:     auth()->id(),
+    );
+
+    return response()->json([
+        'success'    => true,
+        'job_id'     => $job->getJobId(),
+        'status_url' => route('convert.status', $job->getJobId()),
+        'message'    => 'Conversión iniciada. Consulta el estado en status_url.',
+    ], 202);
+}
+
+// Ruta de polling
+Route::get('/convert/status/{jobId}', [ConversionController::class, 'status'])
+     ->middleware('throttle:30,1')
+     ->name('convert.status');</code></pre>
+
+<p>El frontend hace polling cada 2 segundos. El resultado se guarda en Conversion cuando el job termina. El proceso PHP queda libre en menos de 100ms.</p>
+
+<h3>9.2 [URGENTE] Rate limiting y validación de tamaño</h3>
+
+<div class="proposal">
+  <h4>Fix inmediato en admin.php</h4>
+</div>
+
+<pre><code>// admin.php — PROPUESTO
+Route::middleware(['throttle:convert'])->group(function () {
+    Route::post('/convert', [ConversionController::class, 'convert'])->name('convert');
+});
+
+// AppServiceProvider::boot() o RateLimitServiceProvider
+RateLimiter::for('convert', function (Request $request) {
+    return Limit::perMinute(3)->by($request->user()->id)
+                ->response(fn () => response()->json([
+                    'success' => false,
+                    'message' => 'Demasiadas conversiones. Máximo 3 por minuto.',
+                ], 429));
+});
+
+// Validación de tamaño en controller
+'config' => 'required|string|min:10|max:512000', // 500KB máximo</code></pre>
+
+<h3>9.3 [URGENTE] Cifrar configuraciones en la BD</h3>
+
+<div class="proposal">
+  <h4>Cast encrypted en Conversion model</h4>
+</div>
+
+<pre><code>// app/Models/Conversion.php — PROPUESTO
+protected $casts = [
+    'validated'          => 'boolean',
+    'intermediate_model' => 'array',
+    'features_detected'  => 'array',
+    'source_config'      => 'encrypted',   // AES-256-CBC con APP_KEY
+    'result_config'      => 'encrypted',   // idem
+];
+
+// NOTA: encrypted cast requiere re-migrar datos existentes.
+// Migración: leer todos los registros, re-guardar con el cast activo.</code></pre>
+
+<h3>9.4 Separar ConversionService en componentes especializados</h3>
+
+<div class="proposal">
+  <h4>Extracción de PromptBuilder y LlmClient</h4>
+</div>
+
+<pre><code>// app/Services/Llm/PromptBuilder.php
+class PromptBuilder
+{
+    public function buildSystem(): string { /* ... */ }
+
+    public function buildUser(
+        ConversionContext $ctx,
+        NetworkDevice     $device,
+        string            $dictText,
+        string            $ragBlock,
+        string            $generatorBlock,
+    ): string { /* ... */ }
+}
+
+// app/Services/Llm/LlmClient.php (interface)
+interface LlmClientInterface
+{
+    public function complete(string $system, string $user): string;
+}
+
+class AnthropicClient implements LlmClientInterface { /* ... */ }
+class OllamaClient    implements LlmClientInterface { /* ... */ }
+
+// ConversionService queda como orquestador puro:
+public function __construct(
+    protected ParserFactory       $parsers,     // ← usar DI correctamente
+    protected DictionaryService   $dictionary,
+    protected RagService          $rag,
+    protected GeneratorFactory    $generators,
+    protected LlmClientInterface  $llm,         // ← inyectado, no hardcoded
+    protected ConversionValidator $validator,
+    protected MigrationAuditor    $auditor,
+    protected PromptBuilder       $promptBuilder,
+) {}</code></pre>
+
+<h3>9.5 Eliminar duplicación Validator ↔ Extractor</h3>
+
+<div class="proposal">
+  <h4>ConversionValidator consume DestinationFunctionalModel</h4>
+</div>
+
+<pre><code>// ConversionValidator.php — PROPUESTO
+public function validate(
+    NetworkDevice              $source,
+    DestinationFunctionalModel $destModel,  // ← ya extraído, no re-regex
+    string                     $targetVendor,
+    ?GenerationResult          $baseResult = null,
+): ValidationResult {
+
+    // En lugar de regex sobre texto, consultar el modelo funcional:
+    $checkers = [
+        'vlan'       => fn() => ! empty($destModel->vlans),
+        'svi'        => fn() => ! empty($destModel->svisWithIp),
+        'lacp'       => fn() => ! empty($destModel->lagGroups),
+        'ospf'       => fn() => $destModel->ospfEnabled,
+        'snmp'       => fn() => $destModel->snmpPresent,
+        'ntp'        => fn() => $destModel->ntpPresent,
+        'syslog'     => fn() => $destModel->syslogPresent,
+        // ...
+    ];
+}
+
+// En ConversionService — extraer UNA VEZ, pasar a ambos:
+$destModel = $this->extractor->extract($result['result'], $targetVendor);
+$validationResult = $this->validator->validate($networkDevice, $destModel, $targetVendor, $generationResult);
+$auditReport      = $this->auditor->audit($networkDevice, $destModel, $targetVendor, $detectedVendorSlug);</code></pre>
+
+<h3>9.6 Fix de complejidad en NetworkDevice::detectedFeatures()</h3>
+
+<div class="proposal">
+  <h4>Usar Set pattern para evitar duplicados durante construcción</h4>
+</div>
+
+<pre><code>// NetworkDevice.php — PROPUESTO
+public function detectedFeatures(): array
+{
+    $features = [];  // array como set: clave = valor
+
+    if (! empty($this->vlans)) {
+        $features['vlan'] = 'vlan';
+    }
+
+    foreach ($this->interfaces as $iface) {
+        match ($iface->mode) {
+            'access' => ($features['port-access'] = 'port-access'),
+            'trunk'  => ($features['port-trunk']  = 'port-trunk'),
+            'svi'    => ($features['svi']          = 'svi'),
+            default  => null,
+        };
+
+        if ($iface->hasHSRP())     $features['vrrp']          = 'vrrp';
+        if ($iface->hasDHCPRelay())$features['dhcp-relay']    = 'dhcp-relay';
+        if ($iface->macLimit !== null) $features['port-security'] = 'port-security';
+    }
+
+    // ... resto igual, usando $features['key'] = 'key'
+
+    return array_values($features);  // sin array_unique necesario
+}</code></pre>
+
+<h3>9.7 Fix O(n²) en finalizeVlan() y buildVRFInterfaceMap()</h3>
+
+<pre><code>// CiscoIOSParser — PROPUESTO
+private array $vlanIndex = [];  // propiedad: [vlanId => true]
+
+private function finalizeVlan(): void
+{
+    if (! $this->currentVlan) return;
+    $id = $this->currentVlan->id;
+
+    if ($id === 1 || isset($this->vlanIndex[$id])) {
+        $this->currentVlan = null;
+        return;
+    }
+
+    $this->vlanIndex[$id] = true;
+    $this->device->vlans[] = $this->currentVlan;
+    $this->currentVlan = null;
+}
+
+// buildVRFInterfaceMap — PROPUESTO
+private function buildVRFInterfaceMap(): void
+{
+    // Construir índice O(m) primero
+    $vrfIndex = [];
+    foreach ($this->device->vrfs as $vrf) {
+        $vrfIndex[$vrf->name] = $vrf;
+    }
+
+    // Luego mapear O(n) sin bucle anidado
+    foreach ($this->device->interfaces as $iface) {
+        if ($iface->vrf !== null && isset($vrfIndex[$iface->vrf])) {
+            $vrfIndex[$iface->vrf]->interfaces[] = $iface->name;
+        }
+    }
+}</code></pre>
+
+<h3>9.8 Agregar un ConversionResult DTO tipado</h3>
+
+<pre><code>// app/Services/ConversionResult.php — NUEVO
+final class ConversionResult
+{
+    public function __construct(
+        public readonly string  $config,
+        public readonly string  $notes,
+        public readonly string  $provider,
+        public readonly string  $model,
+        public readonly ?array  $intermediateModel    = null,
+        public readonly array   $featuresDetected     = [],
+        public readonly string  $vendorSlug           = '',
+        public readonly ?array  $generatorSummary     = null,
+        public readonly ?array  $validation           = null,
+        public readonly ?string $validationReport     = null,
+        public readonly ?array  $auditReport          = null,
+        public readonly ?string $auditText            = null,
+    ) {}
+
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            config:             $data['result']             ?? '',
+            notes:              $data['notes']              ?? '',
+            // ...
+        );
+    }
+}
+
+// ConversionService::convert() retorna ConversionResult en lugar de array
+// Controller accede con $output->config, $output->auditReport, etc.</code></pre>
+
+<h3>9.9 Caché del resultado de ConnectivityService</h3>
+
+<pre><code>// ConnectivityService.php — PROPUESTO
+public function hasInternet(): bool
+{
+    return Cache::remember('connectivity.has_internet', 30, function () {
+        $host    = config('netconverter.connectivity_host', '8.8.8.8');
+        $timeout = (int) config('netconverter.connectivity_timeout', 3);
+        $socket  = @fsockopen($host, 53, $errno, $errstr, $timeout);
+        if ($socket) { fclose($socket); return true; }
+        return false;
+    });
+}</code></pre>
+
+<p>TTL de 30 segundos — suficientemente corto para detectar cambios de conectividad, suficientemente largo para no bloquear en cada request.</p>
+
+<h3>9.10 Tests de dominio mínimos (prioridad máxima)</h3>
+
+<div class="proposal">
+  <h4>Suite mínima de tests que debe existir antes de producción</h4>
+</div>
+
+<pre><code>// tests/Unit/CiscoIOSParserTest.php
+test('parsea configuración de switch de acceso con VLANs', function () {
+    $config = <<<'CFG'
+hostname SW-ACCESS-01
+!
+vlan 100
+ name USUARIOS
+!
+interface GigabitEthernet1/0/1
+ switchport mode access
+ switchport access vlan 100
+!
+CFG;
+    $device = (new CiscoIOSParser())->parse($config);
+
+    expect($device->hostname)->toBe('SW-ACCESS-01');
+    expect($device->vlans)->toHaveCount(1);
+    expect($device->vlans[0]->id)->toBe(100);
+    expect($device->vlans[0]->name)->toBe('USUARIOS');
+    expect($device->interfaces[0]->mode)->toBe('access');
+    expect($device->interfaces[0]->accessVlan)->toBe(100);
+});
+
+// tests/Unit/ExosConfigGeneratorTest.php
+test('genera create vlan para cada VLAN del modelo', function () {
+    $device = new NetworkDevice(hostname: 'SW-01');
+    $device->vlans[] = new VLAN(id: 100, name: 'USUARIOS');
+    $device->vlans[] = new VLAN(id: 200, name: 'SERVIDORES');
+
+    $result = (new ExosConfigGenerator())->generate($device);
+
+    expect($result->config)->toContain('create vlan "USUARIOS" tag 100');
+    expect($result->config)->toContain('create vlan "SERVIDORES" tag 200');
+    expect($result->generatedFeatures)->toContain('vlans');
+});
+
+// tests/Unit/MigrationAuditorTest.php
+test('detecta VLANs faltantes con severidad correcta', function () {
+    $device = new NetworkDevice();
+    $device->vlans = [new VLAN(100, 'V100'), new VLAN(200, 'V200'), new VLAN(300, 'V300')];
+
+    $exosConfig = 'create vlan "V100" tag 100'; // Solo una de tres
+
+    $report = (new MigrationAuditor(new DestinationModelExtractor()))->audit($device, $exosConfig);
+
+    expect($report->criticalCount())->toBeGreaterThan(0);
+    expect($report->equivalencePercent)->toBeLessThan(60.0);
+});
+</code></pre>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="roadmap">10. Roadmap de Refactoring</h2>
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<table class="matrix">
+  <thead>
+    <tr><th>#</th><th>Tarea</th><th>Prioridad</th><th>Esfuerzo</th><th>Impacto</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>Rate limiting en /convert (3/min por usuario)</td>
+      <td><span class="badge badge-red">CRÍTICO</span></td>
+      <td>30 min</td>
+      <td>Seguridad financiera</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Validación max:512000 en campo config</td>
+      <td><span class="badge badge-red">CRÍTICO</span></td>
+      <td>5 min</td>
+      <td>DoS protection</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Cifrado de source_config y result_config (encrypted cast)</td>
+      <td><span class="badge badge-red">CRÍTICO</span></td>
+      <td>2 horas</td>
+      <td>Data protection</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Sincronizar slugs de vendor entre controller y parsers</td>
+      <td><span class="badge badge-red">CRÍTICO</span></td>
+      <td>1 hora</td>
+      <td>Corrección funcional</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Tests unitarios mínimos: parser + generator + auditor</td>
+      <td><span class="badge badge-red">ALTA</span></td>
+      <td>2 días</td>
+      <td>Calidad y confianza</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>Caché ConnectivityService (30s TTL)</td>
+      <td><span class="badge badge-orange">MEDIA</span></td>
+      <td>30 min</td>
+      <td>Latencia base</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>Fix O(n²) en finalizeVlan() y buildVRFInterfaceMap()</td>
+      <td><span class="badge badge-orange">MEDIA</span></td>
+      <td>1 hora</td>
+      <td>Rendimiento configs grandes</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>Eliminar duplicación Validator ↔ Extractor (compartir modelo funcional)</td>
+      <td><span class="badge badge-orange">MEDIA</span></td>
+      <td>4 horas</td>
+      <td>Mantenibilidad</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Eliminar ruta duplicada en admin.php</td>
+      <td><span class="badge badge-orange">BAJA</span></td>
+      <td>5 min</td>
+      <td>Limpieza</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>Extraer PromptBuilder como clase independiente</td>
+      <td><span class="badge badge-blue">MEJORA</span></td>
+      <td>1 día</td>
+      <td>Testabilidad, SRP</td>
+    </tr>
+    <tr>
+      <td>11</td>
+      <td>Añadir user_id a tabla conversions + scope por usuario</td>
+      <td><span class="badge badge-blue">MEJORA</span></td>
+      <td>2 horas</td>
+      <td>Multi-tenant correcto</td>
+    </tr>
+    <tr>
+      <td>12</td>
+      <td>Asincronizar conversión con Jobs + polling frontend</td>
+      <td><span class="badge badge-blue">FUTURO</span></td>
+      <td>1 semana</td>
+      <td>Escalabilidad</td>
+    </tr>
+    <tr>
+      <td>13</td>
+      <td>Reemplazar cosine similarity PHP por MySQL Vector / pgvector</td>
+      <td><span class="badge badge-blue">FUTURO</span></td>
+      <td>3 días</td>
+      <td>RAG a escala</td>
+    </tr>
+    <tr>
+      <td>14</td>
+      <td>Descomponer ExosConfigGenerator en section generators</td>
+      <td><span class="badge badge-blue">FUTURO</span></td>
+      <td>2 días</td>
+      <td>Extensibilidad</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout success">
+  <strong>Conclusión:</strong> NetConverter tiene una base arquitectónica sólida — el modelo de dominio, el pipeline y los principios SOLID están bien aplicados. Los 4 problemas críticos (#1-4 del roadmap) pueden resolverse en menos de un día de trabajo y son necesarios antes de cualquier uso con datos reales de clientes. Los tests (#5) son el segundo paso obligatorio. El resto son mejoras que pueden planificarse según prioridad del negocio.
+</div>
+
+</div>
+
+<div class="footer">
+  NetConverter — Revisión Técnica Senior &nbsp;|&nbsp; Junio 2026 &nbsp;|&nbsp; Generado automáticamente
+</div>
+
+</body>
+</html>
