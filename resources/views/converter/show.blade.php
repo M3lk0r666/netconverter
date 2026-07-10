@@ -123,8 +123,8 @@
 
             @if ($conversion->notes)
                 <div class="notes-panel" style="display:block;margin-top:1rem">
-                    <strong style="display:block;margin-bottom:6px;color:var(--warn-txt)">Notas de conversión</strong>
-                    {{ $conversion->notes }}
+                    <strong style="display:block;margin-bottom:6px;color:var(--warn-txt)">Análisis y notas de conversión</strong>
+                    <pre style="white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.6;margin:0">{{ $conversion->notes }}</pre>
                 </div>
             @endif
 

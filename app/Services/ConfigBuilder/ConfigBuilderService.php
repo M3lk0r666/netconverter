@@ -140,18 +140,40 @@ SYS;
         // Mover preámbulo a notas si el LLM lo incluyó
         $preamble      = '';
         $configMarkers = [
+            // Marcadores EXOS de módulo (respuesta ideal)
             '# Module devmgr',
             '# Module vlan',
             'configure snmp sysName',
             'configure vlan default',
+            // Marcadores de sección usados por modelos modernos (qwen3, deepseek)
+            'CONFIGURACIÓN FINAL:',
+            'CONFIGURACION FINAL:',
+            '🔧 CONFIGURACIÓN FINAL',
+            '🔧 CONFIGURACION FINAL',
+            'CONFIGURACIÓN BASE GENERADA',
+            'CONFIGURACION BASE GENERADA',
+            '✅ CONFIGURACIÓN',
+            '✅ CONFIGURACION',
         ];
 
         foreach ($configMarkers as $marker) {
-            $pos = stripos($raw, $marker);
-            if ($pos !== false && $pos > 10) {
-                $preamble = trim(substr($raw, 0, $pos));
-                $raw      = trim(substr($raw, $pos));
-                break;
+            $pattern = '/(#+\s*[^\n]*?)?' . preg_quote($marker, '/') . '/iu';
+            if (preg_match($pattern, $raw, $m, PREG_OFFSET_CAPTURE)) {
+                $offset = $m[0][1];
+                if ($offset > 10) {
+                    $preamble = trim(substr($raw, 0, $offset));
+                    $raw      = trim(substr($raw, $offset));
+                    break;
+                }
+            }
+        }
+
+        // Fallback: primera línea que sea comando EXOS real
+        if ($preamble === '' && preg_match('/\n(configure |create vlan|enable ssh|disable telnet)/i', $raw, $m, PREG_OFFSET_CAPTURE)) {
+            $offset = $m[0][1];
+            if ($offset > 80) {
+                $preamble = trim(substr($raw, 0, $offset));
+                $raw      = trim(substr($raw, $offset + 1));
             }
         }
 
@@ -160,8 +182,12 @@ SYS;
         $notesPos    = stripos($raw, $notesMarker);
 
         if ($notesPos === false) {
-            foreach (['### Notas', '## Notas', '---'] as $alt) {
-                $p = strpos($raw, $alt);
+            foreach ([
+                '## ⚠️ NOTAS', '## ⚠ NOTAS', '## NOTAS IMPORTANTES',
+                '### NOTAS IMPORTANTES', '⚠️ NOTAS IMPORTANTES',
+                '### Notas', '## Notas', '## NOTAS',
+            ] as $alt) {
+                $p = stripos($raw, $alt);
                 if ($p !== false) { $notesPos = $p; $notesMarker = $alt; break; }
             }
         }

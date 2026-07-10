@@ -484,17 +484,28 @@ PROMPT;
         // Buscamos el marcador de inicio de la config real (varias variantes).
         $preamble      = '';   // análisis previo del LLM — se moverá a notas
         $configMarkers = [
+            // Marcadores clásicos (prompts originales)
             'CONFIGURACIÓN FINAL EN FORMATO EXOS',
             'CONFIGURACION FINAL EN FORMATO EXOS',
             'CONFIGURACIÓN FINAL EXOS',
             'CONFIGURACION FINAL EXOS',
             '# === CONFIGURACIÓN DEL SISTEMA ===',
             '# === CONFIGURACION DEL SISTEMA ===',
+            // Marcadores de modelos nuevos (qwen3, deepseek, llama3)
+            'CONFIGURACIÓN FINAL:',
+            'CONFIGURACION FINAL:',
+            '🔧 CONFIGURACIÓN FINAL',
+            '🔧 CONFIGURACION FINAL',
+            '🔧 CONFIGURATION FINAL',
+            'CONFIGURACIÓN BASE GENERADA',
+            'CONFIGURACION BASE GENERADA',
+            '✅ CONFIGURACIÓN',
+            '✅ CONFIGURACION',
         ];
 
         foreach ($configMarkers as $marker) {
             // Busca el marcador ya sea como comentario (#) o como encabezado markdown (###)
-            $pattern = '/(#+\s*\[?\s*(?:📋\s*)?)?' . preg_quote($marker, '/') . '/i';
+            $pattern = '/(#+\s*[^\n]*?)?' . preg_quote($marker, '/') . '/iu';
             if (preg_match($pattern, $raw, $m, PREG_OFFSET_CAPTURE)) {
                 $offset   = $m[0][1];
                 $preamble = trim(substr($raw, 0, $offset));
@@ -503,21 +514,38 @@ PROMPT;
             }
         }
 
+        // Fallback: si ningún marcador de sección coincidió, buscar la primera
+        // línea que sea un comando EXOS real (configure, create, enable, disable)
+        if ($preamble === '' && preg_match('/\n(configure |create vlan|enable ssh|disable telnet)/i', $raw, $m, PREG_OFFSET_CAPTURE)) {
+            $offset   = $m[0][1];
+            // Solo separar si hay texto previo significativo (> 80 chars)
+            if ($offset > 80) {
+                $preamble = trim(substr($raw, 0, $offset));
+                $raw      = trim(substr($raw, $offset + 1)); // +1 salta el \n
+            }
+        }
+
         // ── Separar notas de conversión del bloque de comandos ────────────────
         // Primero intenta el marcador canónico EXOS
         $notesMarker = '# === NOTAS DE CONVERSIÓN ===';
         $notesPos    = stripos($raw, $notesMarker);
 
-        // Si no hay marcador canónico, busca variantes que el LLM usa
+        // Si no hay marcador canónico, busca variantes que el LLM usa.
+        // NOTA: '---' se excluye — aparece entre secciones y parte el output incorrectamente.
         if ($notesPos === false) {
             $altMarkers = [
+                '## ⚠️ NOTAS',
+                '## ⚠ NOTAS',
+                '## NOTAS IMPORTANTES',
+                '### NOTAS IMPORTANTES',
+                '⚠️ NOTAS IMPORTANTES',
                 '### Notas adicionales',
                 '### NOTAS ADICIONALES',
                 '## Notas',
-                '---',       // separador markdown al final
+                '## NOTAS',
             ];
             foreach ($altMarkers as $alt) {
-                $pos = strpos($raw, $alt);
+                $pos = stripos($raw, $alt);
                 if ($pos !== false) {
                     $notesPos    = $pos;
                     $notesMarker = $alt;

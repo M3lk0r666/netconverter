@@ -571,13 +571,37 @@
 
         <div class="nav-row">
             <button type="button" class="btn-nav btn-prev" onclick="goStep(3)">← Servicios</button>
-            <button type="submit" class="btn-nav btn-submit" id="btn-submit" onclick="lockSubmit()">
+            <button type="submit" class="btn-nav btn-submit" id="btn-submit">
                 ⚡ Generar Configuración
             </button>
         </div>
     </div>
 
     </form>
+
+    {{-- ── Overlay de progreso de generación ──────────────────── --}}
+    <div id="generation-overlay"
+         style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;
+                align-items:center;justify-content:center;">
+        <div style="background:#fff;border-radius:16px;padding:36px 44px;text-align:center;
+                    max-width:420px;width:90%;box-shadow:0 24px 80px rgba(0,0,0,.35);">
+            <div style="font-size:40px;margin-bottom:14px" id="gen-icon">⚡</div>
+            <h3 style="font-size:16px;font-weight:800;color:#111827;margin:0 0 6px">
+                Generando configuración EXOS
+            </h3>
+            <p style="font-size:13px;color:#6b7280;margin:0 0 18px;min-height:20px" id="gen-status">
+                Enviando datos al modelo de IA…
+            </p>
+            <div style="height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;margin-bottom:8px">
+                <div id="gen-bar"
+                     style="height:100%;background:#2563eb;border-radius:3px;width:0%;transition:width .6s ease"></div>
+            </div>
+            <p style="font-size:11px;color:#9ca3af;margin:10px 0 0">
+                Este proceso puede tomar entre 30 y 120 segundos
+            </p>
+        </div>
+    </div>
+
 </div>
 
 @endsection
@@ -720,12 +744,43 @@ function delRow(btn) {
     syncVlanNames();
 }
 
-// ─── Bloquear submit ─────────────────────────────────────
-function lockSubmit() {
+// ─── Overlay de progreso ─────────────────────────────────
+const GEN_STAGES = [
+    { status: 'Conectando con el modelo de IA…',         progress: 8,  delay: 0     },
+    { status: 'Procesando datos del formulario…',         progress: 20, delay: 3000  },
+    { status: 'Generando configuración de VLANs…',        progress: 36, delay: 10000 },
+    { status: 'Configurando puertos y troncales…',        progress: 52, delay: 22000 },
+    { status: 'Aplicando seguridad, usuarios y NTP…',     progress: 68, delay: 38000 },
+    { status: 'Validando sintaxis EXOS…',                 progress: 82, delay: 58000 },
+    { status: 'Finalizando y guardando resultado…',       progress: 94, delay: 80000 },
+];
+
+let genTimers = [];
+
+function startGenerationOverlay() {
+    const overlay = document.getElementById('generation-overlay');
+    const status  = document.getElementById('gen-status');
+    const bar     = document.getElementById('gen-bar');
+
+    overlay.style.display = 'flex';
+
+    GEN_STAGES.forEach(stage => {
+        const t = setTimeout(() => {
+            status.textContent  = stage.status;
+            bar.style.width     = stage.progress + '%';
+        }, stage.delay);
+        genTimers.push(t);
+    });
+}
+
+// CRITICAL FIX: usar evento 'submit' del form, NO onclick del botón.
+// Si se pone btn.disabled=true en onclick, algunos navegadores cancelan el submit.
+document.getElementById('builder-form').addEventListener('submit', function() {
+    startGenerationOverlay();
+    // Deshabilitar botón AQUÍ (después de que el submit ya está en cola) para evitar doble submit
     const btn = document.getElementById('btn-submit');
     btn.disabled = true;
-    btn.textContent = '⏳ Generando configuración…';
-}
+});
 
 // Init: sincronizar VLANs si hay datos de old()
 syncVlanNames();
@@ -753,21 +808,19 @@ async function refreshProviderStatus() {
         const lbl  = document.getElementById('provider-label');
         const sel  = document.getElementById('provider-select');
 
-        if (data.online) {
-            dot.className = 'provider-dot dot-online';
-            lbl.textContent = '☁ API Anthropic';
+        // data.online = (provider resuelto === 'anthropic')
+        // Sirve tanto para auto como para selección manual
+        if (data.provider === 'anthropic') {
+            dot.className   = 'provider-dot dot-online';
+            lbl.textContent = data.manual ? '☁ API Anthropic (manual)' : '☁ API Anthropic (auto)';
         } else {
-            dot.className = 'provider-dot dot-offline';
-            lbl.textContent = '⬡ Ollama local';
+            dot.className   = 'provider-dot dot-offline';
+            lbl.textContent = data.manual ? '⬡ Ollama local (manual)' : '⬡ Ollama local (auto)';
         }
 
-        // Sincronizar el select con el estado real
-        if (!data.manual) {
-            sel.value = 'auto';
-        } else {
-            sel.value = data.provider;
-        }
-    } catch (e) { /* sin conexión */ }
+        // Sincronizar select con el estado real del servidor
+        sel.value = data.manual ? data.provider : 'auto';
+    } catch (e) { /* sin conexión al servidor de estado */ }
 }
 
 // Verificar al cargar
