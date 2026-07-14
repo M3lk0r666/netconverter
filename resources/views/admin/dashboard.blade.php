@@ -4,7 +4,7 @@
 @push('styles')
 <style>
 /* ── Layout general ── */
-.dash { padding: 24px; max-width: 1440px; }
+.dash { padding: 24px; width: 100%; box-sizing: border-box; }
 
 .dash-title { font-size: 20px; font-weight: 700; color: #111827; }
 .dash-sub   { font-size: 13px; color: #9ca3af; margin-top: 2px; }

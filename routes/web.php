@@ -4,10 +4,12 @@ use Illuminate\Support\Facades\Route;
 
 
 
-/* Route::get('/', function () {
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect('/admin/dashboard');
+    }
     return view('welcome');
-}); */
-Route::redirect('/','/admin/dashboard');
+})->name('home');
 
 
 Route::middleware([

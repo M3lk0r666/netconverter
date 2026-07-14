@@ -6,7 +6,8 @@
 /* ── Tabla historial ── */
 .hist-wrap {
     padding: 24px;
-    max-width: 1400px;
+    width: 100%;
+    box-sizing: border-box;
 }
 .hist-header {
     display: flex;
